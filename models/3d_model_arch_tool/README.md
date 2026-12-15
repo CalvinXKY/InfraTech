@@ -84,10 +84,12 @@ npx --yes serve models/3d_model_arch_tool
 | DeepSeek V4.1 | V4.1 Flash 报告 + 官方 config（Blender GLB） | 2026 |
 | DeepSeek V4 | V4-Pro：61 层，HCA 128× + CSA 4× + SWA 128，Hash-MoE 前 3 层 | 2026 |
 | Qwen3.8 | Qwen3.8-Flash-Next：48 层，3×GDN + 1×QSA，10+1 / 512 | 2026 |
+| Qwen4 | Qwen4-35B-A3B：40 层，10×(3 GDN + 1 QSA)，8+1 / 256。不是闭源 Qwen4-Max | 2026 |
 | Kimi K3 | 93 层，69 KDA + 24 Gated MLA，16+2 / 896 | 2026 |
 | GLM-5 | 78 层，前 3 层 dense，MLA + DSA，8+1 / 256 | 2026 |
 | Gemma 4 | Gemma 4 **31B dense**：60 层，10×(5 SWA + 1 Global) | 2026 |
 | MiniMax M2.5 | 62 层全 GQA + MoE，8 / 256，无 shared expert | 2026 |
+| MiniMax M4 | 技术报告：68 层全 MSA2，前 4 层 dense FFN，之后 4+1 / 384。权重尚未公开 | 2026 |
 | Step 3.5 | Step 3.5 Flash：45 层，1 Full + 11×(3 SWA + 1 Full) | 2026 |
 
 重复层用外框 `×N` 表示**同样结构、不同权重**，不是权值共享。
@@ -102,10 +104,12 @@ npx --yes serve models/3d_model_arch_tool
 - [DeepSeek-V4.1-Flash](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash)
 - [DeepSeek-V4-Pro config](https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro/blob/main/config.json) · [报告](https://arxiv.org/html/2606.19348)
 - [Qwen3.8-Flash-Next](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) · [报告](https://arxiv.org/html/2608.30320)
+- [Qwen4-35B-A3B config](https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/main/config.json) · [模型卡](https://huggingface.co/Qwen/Qwen4-35B-A3B) · [介绍](https://huggingface.co/blog/qwen4)
 - [Kimi K3](https://huggingface.co/moonshotai/Kimi-K3) · [报告](https://arxiv.org/html/2607.24653v1)
 - [GLM-5](https://huggingface.co/zai-org/GLM-5) · [报告](https://arxiv.org/html/2602.15763v2)
 - [Gemma 4 31B](https://huggingface.co/google/gemma-4-31B-it) · [报告](https://arxiv.org/html/2607.02770)
 - [MiniMax-M2.5](https://huggingface.co/MiniMaxAI/MiniMax-M2.5)
+- [MiniMax-M4 技术报告](https://arxiv.org/abs/2612.11484) · [GitHub](https://github.com/MiniMax-AI/MiniMax-M4)
 - [Step-3.5-Flash](https://huggingface.co/stepfun-ai/Step-3.5-Flash) · [报告](https://arxiv.org/html/2602.10604)
 
 文字卡片与二维架构图仍在本仓库 [`models/`](../README.md) 各模型子目录中。

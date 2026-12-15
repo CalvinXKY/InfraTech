@@ -37,7 +37,7 @@ function colorName(part, id, modern) {
   const attention = !modern
     ? 'attention'
     : /swa|gdn|kda|delta|linear/i.test(id) ? 'swa'
-      : /reindex|dsa|qsa|sparse/i.test(id) ? 'reindex'
+      : /reindex|dsa|qsa|sparse|msa/i.test(id) ? 'reindex'
         : /reuse|mla/i.test(id) ? 'reuse'
           : 'full';
   return ({

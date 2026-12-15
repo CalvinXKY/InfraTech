@@ -1,10 +1,12 @@
 import { facts } from '../facts.js';
 import { qwen38Spatial } from './spatial-qwen38.js?v=4';
+import { qwen4Spatial } from './spatial-qwen4.js?v=1';
 import { kimiK3Spatial } from './spatial-kimi.js?v=7';
 import { glm5Spatial } from './spatial-glm5.js?v=4';
 import { deepseekV4Spatial } from './spatial-deepseek-v4.js?v=4';
 import { gemma4Spatial } from './spatial-gemma4.js?v=3';
 import { minimaxM25Spatial } from './spatial-minimax.js?v=3';
+import { minimaxM4Spatial } from './spatial-minimax-m4.js?v=3';
 import { step35Spatial } from './spatial-step35.js?v=1';
 
 const originalFacts = {
@@ -169,6 +171,55 @@ export const MODELS = [
       memory:'51B n-gram tables at layer 2.',
       vision:'Native vision encoder into 2,560-d text space.',
       output:'LM head + 1-layer MTP.',
+    },
+  },
+  {
+    id: 'qwen4',
+    name: 'Qwen4 35B-A3B',
+    short: 'Qwen4',
+    year: '2026',
+    tagline: '40 layers · 8+1 / 256',
+    accent: 0x2563eb,
+    modern: true,
+    source: 'build',
+    spatial: qwen4Spatial,
+    facts: {
+      layers: 40, encoder: 0, decoder: 40, hidden: 2048, heads: 16, headDim: 256,
+      routedExperts: 256, activeExperts: 8, sharedExperts: 1, expertHidden: 512,
+      window: 0, topk: 2048, candidatePool: 0, cacheBytes: 0, context: 1048576,
+      fullLayers: [3], reindexLayers: [], residualStreams: 4,
+      indexHeads: 4, visionDepth: 27, localLabel: 'no SWA',
+      metricResidual: '4 streams<small>Gated Residual · rank 256</small>',
+      metricVision: 'ViT · 27 layers<small>hidden 1,152 · 16 heads · patch 16 · 2×2 merge</small>',
+      metricEngram: '20B n-gram<small>layer 2 only · 8 bigram + 8 trigram lookups</small>',
+      metricDraft: 'MTP<small>1 full-attention layer</small>',
+      metricHead: 'Vocabulary head<small>248,320 entries · untied</small>',
+      metricGdn: 'Gated DeltaNet<small>16 QK / 32 V · head 128 · fixed state</small>',
+      metricQsa: 'QSA<small>16 Q / 2 KV · head 256 · RoPE 64 · budget 2,048</small>',
+      metricIndex: '512 blocks → 2,048<small>groups of 4 · 4 index heads · dim 128</small>',
+      vocab: 248320,
+    },
+    summary: 'Qwen4-35B-A3B config: 35B / 3B active, plus 20B n-gram and 2B MTP. 10 × (3×GDN + 1×QSA), 4-branch Gated Residual.',
+    sources: [
+      { title: 'Official config.json', url: 'https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/main/config.json', note: 'Qwen4MoeForConditionalGeneration: 40 layers, full_attention_interval 4, 256 experts top-8, shared expert 512, ple_layer_ids [2].' },
+      { title: 'Model card', url: 'https://huggingface.co/Qwen/Qwen4-35B-A3B', note: '35B with 3B activated, 20B n-gram, 2B MTP; 1,048,576 context. Open weights, not Qwen4-Max.' },
+      { title: 'Hugging Face blog', url: 'https://huggingface.co/blog/qwen4', note: 'Same layout. Rounds active parameters to ~3.8B and the n-gram table to ~20.5B; the card states 3B and 20B.' },
+    ],
+    notes: [
+      'This drawing is the open Qwen4-35B-A3B checkpoint. Qwen4-Max is a closed API model and has no public layer config.',
+      'The outer cage is ×10 of the same 3 GDN + 1 QSA cell, with separate weights. N-gram tables are only at layer 2 (ple_layer_ids), not in every cell.',
+      'QSA indexer budget is 512 blocks of 4 tokens, or 2,048 tokens. Gated DeltaNet keeps a fixed state and is not a sliding window.',
+    ],
+    roles: { attn:'encoder_gdn0', sparse:'encoder_qsa', index:'candidate_pool', moe:'encoder_moe_qsa', residual:'embedding', memory:'ngram', vision:'vision_encoder', projector:'vision_embedding', head:'target_head', draft:'mtp' },
+    beats: {
+      stack:'40 hybrid layers · 35B / 3B, plus 20B n-gram and 2B MTP.',
+      attn:'Gated DeltaNet, 16 QK / 32 V, head 128.',
+      sparse:'QSA every 4th layer; 16 Q / 2 KV; indexer budget 2,048 tokens.',
+      moe:'8 of 256 routed experts + 1 shared, width 512.',
+      residual:'4-branch Gated Residual, rank 256.',
+      memory:'20B n-gram tables at layer 2 only.',
+      vision:'27-layer ViT, hidden 1,152, patch 16, 2×2 merge, into 2,048-d.',
+      output:'Untied vocabulary head + 1-layer MTP.',
     },
   },
   {
@@ -342,6 +393,55 @@ export const MODELS = [
       memory:'No extra parameter memory; KV is ordinary GQA cache.',
       vision:'Text-only in this drawing.',
       output:'Untied vocabulary head + 3 MTP modules.',
+    },
+  },
+  {
+    id: 'minimax-m4',
+    name: 'MiniMax M4',
+    short: 'MiniMax M4',
+    year: '2026',
+    tagline: '68 layers · 4+1 / 384',
+    accent: 0xe85d04,
+    modern: true,
+    source: 'build',
+    spatial: minimaxM4Spatial,
+    facts: {
+      layers: 68, encoder: 0, decoder: 68, hidden: 7168, heads: 128, headDim: 256,
+      routedExperts: 384, activeExperts: 4, sharedExperts: 1, expertHidden: 5120,
+      window: 0, topk: 2048, candidatePool: 0, cacheBytes: 0, context: 1048576,
+      fullLayers: [2, 4], reindexLayers: [], residualStreams: 1,
+      indexHeads: 16, visionDepth: 32, localLabel: 'shared KV',
+      metricResidual: 'zero-centered RMSNorm<small>one residual stream</small>',
+      metricVision: 'ViT-H · 32 layers<small>~631M · patch 14 · 2×2 merge · 3D RoPE</small>',
+      metricDraft: 'DSpark<small>5 dense layers · replaces the pretrain MTP</small>',
+      metricHead: 'Vocabulary head<small>untied · vocab size not in the report</small>',
+      metricFfn: 'dense FFN<small>layers 0–3 · intermediate width not stated</small>',
+      metricMsa: 'MSA2<small>128 Q / 1 KV · head 256 · blocks of 16 · 2,048 tokens</small>',
+      metricIndex: 'lookahead m=2<small>16 index heads · 4× key pool · top-128 blocks</small>',
+      metricMemory: 'Shared KV<small>one vector · dim 256 · values are rotary-free</small>',
+      vocab: 0,
+    },
+    summary: 'MiniMax-M4 report: 2.74T / 66B, 68 layers. Every layer is MSA2. First 4 FFN are dense; the remaining 64 are 4 of 384 routed experts + 1 shared.',
+    sources: [
+      { title: 'Technical report', url: 'https://arxiv.org/abs/2612.11484', note: '§2.1 MSA2 and §4.2 Model Architecture: 68 layers, hidden 7,168, 384 experts top-4, FFN intermediate 5,120.' },
+      { title: 'arXiv HTML', url: 'https://arxiv.org/html/2612.11484', note: 'Figure 3 architecture overview; Figure 4 vision pathway; DSpark replaces MTP from the 1M stage.' },
+      { title: 'GitHub release notes', url: 'https://github.com/MiniMax-AI/MiniMax-M4', note: 'Weights were not on Hugging Face when this drawing was made. No config.json to cross-check.' },
+    ],
+    notes: [
+      'No public config.json yet. Counts follow the technical report, not a checkpoint file. Vocabulary size and the dense-FFN width are not stated.',
+      'Layers 0–1 run MSA2 without indexer lookahead. From layer 2 the index branch reads the pre-MoE state two layers earlier, compresses keys 4×, and picks 128 blocks of 16 tokens.',
+      'Text tokens use top-4 routing. Visual tokens inside a block use expert-choice routing. The shipped drafter is a 5-layer dense DSpark; the single MTP module is only the pretrain auxiliary.',
+    ],
+    roles: { attn:'encoder_msa2_0', sparse:'encoder_msa2_moe', index:'candidate_pool', moe:'encoder_moe', residual:'embedding', memory:'shared_kv', vision:'vision_encoder', projector:'vision_embedding', head:'target_head', draft:'dspark' },
+    beats: {
+      stack:'68 layers · 2.74T / 66B; first 4 FFN dense, then 64 MoE.',
+      attn:'MSA2 on every layer: 128 Q / 1 shared KV, head 256.',
+      sparse:'Block-sparse top-128 of 16-token blocks, 2,048 tokens. Lookahead starts at layer 2.',
+      moe:'4 of 384 routed experts + 1 shared, width 5,120. First 4 FFN are dense.',
+      residual:'Zero-centered RMSNorm, one residual stream.',
+      memory:'One shared KV vector per token per layer; values skip RoPE.',
+      vision:'32-layer ViT-H, about 631M, patch 14, 2×2 merge, 3D RoPE.',
+      output:'Untied head + 5-layer DSpark. Pretrain MTP is not the shipped drafter.',
     },
   },
   {
