@@ -103,3 +103,20 @@ body[data-theme="light"] .app-header .brand{background:#1c5c56;border-color:#1c5
 body[data-theme="light"] .app-header .brand:hover{background:#24756e;border-color:#24756e;color:#f4fffc}
 body[data-theme="light"] .pace{color:#5d6d7c}
 body[data-theme="light"] .label.metric small{color:#4a5a68}
+
+/* Give each model name and its picker a full column on narrow screens. */
+@media(max-width:979px){
+  .models .model-pick{grid-template-columns:minmax(0,1fr);gap:4px}
+  .models .model-pick select{width:100%;min-width:0}
+  .models .year{display:none}
+}
+@media(max-width:760px){
+  .app-header h1{grid-column:2;min-width:0;white-space:normal;text-wrap:balance}
+  .header-actions{grid-column:1/-1;justify-self:stretch}
+  #home span,#story-duration{display:none}
+}
+@media(max-width:420px){
+  .header-actions{gap:4px}
+  .theme-switch button{min-width:0;padding:0 8px}
+  .story-button{padding:0 8px;white-space:nowrap}
+}

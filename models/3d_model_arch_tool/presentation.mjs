@@ -18,6 +18,18 @@ function illustrativeScore(source,row,column,step){
   return (column*31 + column*column*7 + source*column*13 + row*17 + step*(column+3)*11)%97;
 }
 
+// A column represents n / 16 positions. Rank only the visible prefix so
+// the last row of the causal mask and the indexer's bars agree at each step.
+export function rankedGroups(row, n, topk, step) {
+  const groups = Array.from({length: row + 1}, (_, column) => ({
+    column, score: illustrativeScore(0, row, column, step),
+  }));
+  const budget = Math.ceil(16 * topk / n);
+  const ranked = [...groups].sort((a, b) => b.score - a.score);
+  ranked.forEach((group, rank) => { group.selected = rank < budget; });
+  return groups;
+}
+
 export function candidateColumns(spec,row,step){
   const columns=Array.from({length:row+1},(_,i)=>i);
   if(spec.layer<spec.encoderLayers || spec.n*(row+1)/16<=spec.candidateLimit)return columns;

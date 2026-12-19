@@ -44,7 +44,7 @@ npx --yes serve models/3d_model_arch_tool
 | **Dark / Light** | 深色 / 浅色主题。默认 Light，选择会记在浏览器本地。 |
 | **Overview** | 相机回到整图俯视，取消当前模块特写。 |
 | **Sources**（书本图标） | 弹出当前左右两个模型的配置来源、tech report 链接和构图说明。 |
-| **Story mode** | 约一分钟的对照导览：相机会按章节对准模块，并配英文解说。任意一对模型都可播放；Original Transformer × DeepSeek V4.1 Flash 使用单独撰写的剧本，其余为按角色生成的通用导览。 |
+| **Story mode** | 相机会按章节对准模块，配有约一分钟的英文解说。Original Transformer × DeepSeek V4.1 Flash 和 Kimi K3 × Kimi K3.1 Pro 有专门的讲解。Kimi 这组支持左右互换。其他组合根据模块生成导览。 |
 
 ### 底部
 
@@ -86,6 +86,7 @@ npx --yes serve models/3d_model_arch_tool
 | Qwen3.8 | Qwen3.8-Flash-Next：48 层，3×GDN + 1×QSA，10+1 / 512 | 2026 |
 | Qwen4 | Qwen4-35B-A3B：40 层，10×(3 GDN + 1 QSA)，8+1 / 256。不是闭源 Qwen4-Max | 2026 |
 | Kimi K3 | 93 层，69 KDA + 24 Gated MLA，16+2 / 896 | 2026 |
+| Kimi K3.1 Pro | 93 层，69 KDA + 24 Gated DSA，32 个索引头，Top-K 2,048 | 2026 |
 | GLM-5 | 78 层，前 3 层 dense，MLA + DSA，8+1 / 256 | 2026 |
 | Gemma 4 | Gemma 4 **31B dense**：60 层，10×(5 SWA + 1 Global) | 2026 |
 | MiniMax M2.5 | 62 层全 GQA + MoE，8 / 256，无 shared expert | 2026 |
@@ -93,6 +94,12 @@ npx --yes serve models/3d_model_arch_tool
 | Step 3.5 | Step 3.5 Flash：45 层，1 Full + 11×(3 SWA + 1 Full) | 2026 |
 
 重复层用外框 `×N` 表示**同样结构、不同权重**，不是权值共享。
+
+### 对比 Kimi K3 和 K3.1 Pro
+
+左右分别选 **Kimi K3** 和 **Kimi K3.1 Pro**，点击 **Gated DSA**，对侧会定位到 **Gated MLA**。两者都保留了 69 层 KDA，变化发生在第 4、8、…、92 层和第 93 层。
+
+点击 **DSA indexer** 或启动 **Story mode**。以 4,096 个可见位置为例，K3 的最后一个查询可以读取全部位置，K3.1 Pro 的索引器选出得分最高的 2,048 个位置。图中用 16 列和模拟分数展示选择过程，实际索引按位置进行。亮起的 8 列表示本次查询的读取范围，其他位置的 KV 仍可供后续查询使用。**Latent router** 则负责选择 MoE 专家。
 
 ## 参考源
 
@@ -106,6 +113,7 @@ npx --yes serve models/3d_model_arch_tool
 - [Qwen3.8-Flash-Next](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) · [报告](https://arxiv.org/html/2608.30320)
 - [Qwen4-35B-A3B config](https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/main/config.json) · [模型卡](https://huggingface.co/Qwen/Qwen4-35B-A3B) · [介绍](https://huggingface.co/blog/qwen4)
 - [Kimi K3](https://huggingface.co/moonshotai/Kimi-K3) · [报告](https://arxiv.org/html/2607.24653v1)
+- [Kimi K3.1 Pro](https://huggingface.co/moonshotai/Kimi-K3.1-Pro) · [官方配置](https://huggingface.co/moonshotai/Kimi-K3.1-Pro/blob/main/config.json)
 - [GLM-5](https://huggingface.co/zai-org/GLM-5) · [报告](https://arxiv.org/html/2602.15763v2)
 - [Gemma 4 31B](https://huggingface.co/google/gemma-4-31B-it) · [报告](https://arxiv.org/html/2607.02770)
 - [MiniMax-M2.5](https://huggingface.co/MiniMaxAI/MiniMax-M2.5)

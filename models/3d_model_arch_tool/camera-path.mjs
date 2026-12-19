@@ -1,4 +1,4 @@
-import {cues,duration} from './story.mjs?v=2';
+import {cues,duration} from './story.mjs?v=3';
 
 // Timed, shape-preserving Hermite curves keep position and velocity continuous.
 function tangent(points,i,key,axis){
@@ -29,7 +29,7 @@ export function buildCameraPaths(graphs,width,height){
     const pose=(cue,i,travel=0)=>{
       const node=graph.nodes.find(n=>n.id===cue.targets?.[side]);
       if(!node){const d=Math.max(28,9.2/(angle*aspect))*(1-travel*.025);return {node:null,target:[0,8+travel*.15,0],offset:[d*(.5+Math.sin(i*.7)*.025+travel*.025),d*.2,d]};}
-      const modernAttention=side&&node.part==='attention',span=modernAttention?2.5:1.85;
+      const modernAttention=side&&node.part==='attention'&&!node.kimiDetail,span=modernAttention?2.5:1.85;
       const d=Math.max(modernAttention?12.7:10.9,span/(angle*aspect))*(cue.closer?.96:1)*(1-travel*.025);
       return {node:node.id,target:[node.x+(modernAttention?.65:0),node.y+(modernAttention?.45:.25)+travel*.05,1.5],offset:[d*(.09+Math.sin(i*.9)*.04+travel*.028),d*(.07+travel*.012),d]};
     };
