@@ -1,7 +1,7 @@
 import { facts } from '../facts.js';
 import { qwen38Spatial } from './spatial-qwen38.js?v=4';
 import { qwen4Spatial } from './spatial-qwen4.js?v=1';
-import { kimiK3Spatial } from './spatial-kimi.js?v=7';
+import { kimiK3Spatial, kimiK31Spatial } from './spatial-kimi.js?v=8';
 import { glm5Spatial } from './spatial-glm5.js?v=4';
 import { deepseekV4Spatial } from './spatial-deepseek-v4.js?v=4';
 import { gemma4Spatial } from './spatial-gemma4.js?v=3';
@@ -26,6 +26,23 @@ const originalFacts = {
 };
 
 const deepseekFacts = { ...facts.deepseek };
+
+const kimiFacts = {
+  layers: 93, encoder: 0, decoder: 93, hidden: 7168, heads: 96, headDim: 128,
+  routedExperts: 896, activeExperts: 16, sharedExperts: 2, expertHidden: 3072,
+  context: 1048576, vocab: 163840, visionDepth: 27,
+  metricResidual: 'AttnRes<small>selective cross-layer retrieval</small>',
+  metricVision: 'MoonViT-V2<small>401M · patch 14 · 12 heads</small>',
+  metricHead: 'Vocabulary head<small>160K entries</small>',
+  metricHidden: 'Latent KV<small>512-dimensional compressed state per token</small>',
+};
+const kimiBeats = {
+  stack: '93 layers · 2.8T / 104B.',
+  attn: 'Kimi Delta Attention, 96 heads, fixed state.',
+  moe: '16 of 896 routed + 2 shared (LatentMoE).',
+  residual: 'AttnRes selective cross-layer retrieval.',
+  vision: 'MoonViT-V2, 401M.',
+};
 
 export const MODELS = [
   {
@@ -232,17 +249,7 @@ export const MODELS = [
     modern: true,
     source: 'build',
     spatial: kimiK3Spatial,
-    facts: {
-      layers: 93, encoder: 0, decoder: 93, hidden: 7168, heads: 96, headDim: 128,
-      routedExperts: 896, activeExperts: 16, sharedExperts: 2, expertHidden: 3072,
-      window: 128, topk: 512, candidatePool: 16384, cacheBytes: 0, context: 1048576,
-      fullLayers: [3], reindexLayers: [], residualStreams: 4,
-      metricResidual: 'AttnRes<small>selective cross-layer retrieval</small>',
-      metricVision: 'MoonViT-V2<small>401M · patch 14 · 12 heads</small>',
-      metricDraft: 'MTP<small>multi-token prediction head</small>',
-      metricHead: 'Vocabulary head<small>160K entries</small>',
-      vocab: 160000,
-    },
+    facts: { ...kimiFacts, metricDraft: 'MTP<small>multi-token prediction head</small>' },
     summary: 'Open 2.8T/104B: 69 KDA + 24 Gated MLA, Stable LatentMoE, AttnRes, MoonViT-V2.',
     sources: [
       { title: 'Hugging Face model card', url: 'https://huggingface.co/moonshotai/Kimi-K3', note: '2.8T / 104B, 93 layers, 69 KDA + 24 Gated MLA.' },
@@ -253,16 +260,40 @@ export const MODELS = [
       'Attention repeats 3×KDA + 1×Gated MLA; the last layer is MLA (69+24).',
       'MLA uses NoPE and compressed latent KV; 1M extrapolation leans on KDA decay/gating.',
     ],
-    roles: { attn:'encoder_kda0', sparse:'encoder_mla', index:'latent_router', moe:'encoder_moe_mla', residual:'embedding', memory:'hidden_states', vision:'vision_encoder', projector:'vision_embedding', head:'target_head', draft:'mtp' },
+    roles: { attn:'encoder_kda0', sparse:'encoder_mla', index:'encoder_mla', moe:'encoder_moe_mla', residual:'embedding', memory:'hidden_states', vision:'vision_encoder', projector:'vision_embedding', head:'target_head', draft:'mtp' },
     beats: {
-      stack:'93 layers · 2.8T / 104B.',
-      attn:'Kimi Delta Attention, 96 heads, fixed state.',
-      sparse:'Gated MLA every 4th layer, NoPE, compressed latent KV.',
-      moe:'16 of 896 routed + 2 shared (LatentMoE).',
-      residual:'AttnRes selective cross-layer retrieval.',
-      memory:'Latent KV for MLA; latent router at 3,584-d before expert dispatch.',
-      vision:'MoonViT-V2, 401M.',
+      ...kimiBeats,
+      sparse:'Gated MLA attends to the entire causal prefix.',
+      memory:'Compressed latent KV for full attention.',
       output:'Vocabulary head + MTP.',
+    },
+  },
+  {
+    id: 'kimi-k3-1-pro',
+    name: 'Kimi K3.1 Pro',
+    short: 'Kimi K3.1 Pro',
+    year: '2026',
+    tagline: '93 layers · 16+2 / 896',
+    accent: 0x16b6aa,
+    modern: true,
+    source: 'build',
+    spatial: kimiK31Spatial,
+    facts: { ...kimiFacts, topk: 2048, indexHeads: 32, indexHeadDim: 128 },
+    summary: '69 KDA + 24 Gated DSA layers. The indexer selects positions for attention, while the MoE router selects experts.',
+    sources: [
+      { title: 'Official model card', url: 'https://huggingface.co/moonshotai/Kimi-K3.1-Pro', note: '2.8T / 104B. Gated DSA replaces K3’s full-attention Gated MLA.' },
+      { title: 'Official config.json', url: 'https://huggingface.co/moonshotai/Kimi-K3.1-Pro/blob/main/config.json', note: 'text_config.dsa_config lists layers 4, 8, …, 92 and 93, with 32 index heads of dimension 128 and top-k 2,048.' },
+    ],
+    notes: [
+      'Each of 23 groups contains three KDA layers and one Gated DSA layer. Layer 93 also uses Gated DSA. The repeated block shows a typical MoE layer. Only layer 1 has a dense feed-forward network.',
+      'The indexer scores individual positions. This schematic groups 4,096 positions into 16 columns and uses simulated scores to illustrate the selection budget.',
+    ],
+    roles: { attn:'encoder_kda0', sparse:'encoder_dsa', index:'dsa_indexer', moe:'encoder_moe_dsa', residual:'embedding', memory:'hidden_states', vision:'vision_encoder', projector:'vision_embedding', head:'target_head', draft:null },
+    beats: {
+      ...kimiBeats,
+      sparse:'Gated DSA reads up to 2,048 positions per query.',
+      memory:'The indexer selects positions to read from latent KV.',
+      output:'Vocabulary head with 160K entries.',
     },
   },
   {
