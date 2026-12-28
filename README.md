@@ -8,8 +8,9 @@
 
 **🔍主要文件**
 
-* [./llm_infer](./llm_infer)：推理练习
+* [./llm_infer](./llm_infer)：推理练习  
 * [./models](./models)：主流模型介绍
+* [./hardware](./hardware)：基础硬件与集群互联
 * [./docs](./docs)：AI Infra共享资料
 
 | 📜 文件名                                                                                                                         | 📖 知识分类     | 说明                                                                                                                  | 难度     |
@@ -167,6 +168,7 @@
 | [LLM预训练模型MFU计算器](https://zhuanlan.zhihu.com/p/20401860293)                        | LLM     | [link](https://calvinxky.github.io/mfu_calculation/)                                  |
 | [DeepSeekV3 MFU计算工具与算式](https://zhuanlan.zhihu.com/p/26107304514)                 | LLM     | [link](https://calvinxky.github.io/mfu_calculation/deepseek3mfu.html)                 |
 | [3D 模型架构对照工具](./models/3d_model_arch_tool/README.md)                              | LLM     | [Pages](https://calvinxky.github.io/InfraTech/3d_models) · [源码](./models/3d_model_arch_tool) |
+| [3D 加速卡互联拓扑](./hardware/3d_cluster_topo/README.md)                                | 集群互联    | [Pages](https://calvinxky.github.io/InfraTech/3d_cluster/) · [源码](./hardware/3d_cluster_topo) |
 | [PyTorch显存可视化与Snapshot数据分析](https://zhuanlan.zhihu.com/p/677203832)               | PyTorch | [link](https://github.com/CalvinXKY/BasicCUDA/tree/master/pytorch/torch_mem_snapshot) |
 | [PyTorch结构可视化：交互式DeepSeekV3计算图](https://zhuanlan.zhihu.com/p/1977414887736112704) | PyTorch | [link](./pytorch_vista)                                                               |
 

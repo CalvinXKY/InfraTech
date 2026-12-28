@@ -1,10 +1,11 @@
-name: Deploy 3D architecture tool
+name: Deploy 3D tools
 
 on:
   push:
     branches: [main]
     paths:
       - 'models/3d_model_arch_tool/**'
+      - 'hardware/3d_cluster_topo/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -30,11 +31,26 @@ jobs:
         uses: actions/configure-pages@v5
       - name: Build Pages tree
         run: |
-          mkdir -p _site/3d_models
+          mkdir -p _site/3d_models _site/3d_cluster
           cp -a models/3d_model_arch_tool/. _site/3d_models/
+          cp -a hardware/3d_cluster_topo/. _site/3d_cluster/
           touch _site/.nojekyll
-          printf '%s\n' '<!doctype html><meta charset="utf-8"><title>InfraTech Architecture 3D</title><script>location.replace("./3d_models/");</script><p><a href="./3d_models/">Open the 3D architecture tool</a></p>' > _site/index.html
-          printf '%s\n' '<!doctype html><meta charset="utf-8"><title>InfraTech Architecture 3D</title><script>location.replace("./3d_models/");</script><p><a href="./3d_models/">Open the 3D architecture tool</a></p>' > _site/404.html
+          cat > _site/index.html <<'EOF'
+          <!doctype html>
+          <html lang="zh-CN">
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1">
+          <title>InfraTech 3D</title>
+          <body>
+          <h1>InfraTech 3D</h1>
+          <ul>
+          <li><a href="./3d_models/">3D 模型架构对照</a></li>
+          <li><a href="./3d_cluster/">加速卡互联拓扑</a></li>
+          </ul>
+          </body>
+          </html>
+          EOF
+          cp _site/index.html _site/404.html
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

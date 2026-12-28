@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="InfraTech 加速卡互联拓扑：对照 A5、H200、H100、GB200 和 GB300 的卡内、节点内与机器之间连线。">
+  <title>加速卡互联拓扑</title>
+  <script>
+    (function () {
+      var path = location.pathname;
+      var last = path.split('/').pop() || '';
+      if (last && last.indexOf('.') === -1 && path.slice(-1) !== '/') {
+        location.replace(path + '/' + location.search + location.hash);
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css?v=33">
+  <script type="importmap">{"imports":{"three":"./vendor/build/three.module.js","three/addons/":"./vendor/examples/jsm/"}}</script>
+</head>
+<body>
+  <header>
+    <div class="brand">3D CLUSTER</div>
+    <h1>加速卡互联拓扑</h1>
+    <div class="actions">
+      <button id="home" type="button">总览</button>
+      <button id="sources" type="button">来源</button>
+    </div>
+  </header>
+  <main>
+    <div class="stage">
+      <section class="view">
+        <canvas id="c0"></canvas>
+        <div id="o0" class="overlay"></div>
+        <div class="view-cap"><strong></strong><span></span></div>
+        <div class="chip" hidden><strong></strong><span></span><button type="button" aria-label="关闭说明">×</button></div>
+      </section>
+      <section class="view">
+        <canvas id="c1"></canvas>
+        <div id="o1" class="overlay"></div>
+        <div class="view-cap"><strong></strong><span></span></div>
+        <div class="chip" hidden><strong></strong><span></span><button type="button" aria-label="关闭说明">×</button></div>
+      </section>
+    </div>
+    <footer>
+      <button id="play" type="button" aria-label="暂停链路动画">暂停</button>
+      <p class="legend"><span><i class="pkg"></i>卡内走线</span><span><i class="lead"></i>展开指示</span><span><i class="nv"></i>NVLink</span><span><i class="c2c"></i>C2C / D2D</span><span><i class="ub"></i>灵衢</span><span><i class="ib"></i>IB / RoCE 计算</span><span><i class="eth"></i>以太网</span><span><i class="pcie"></i>PCIe</span></p>
+      <div class="pick">
+        <label><span class="tab"><strong></strong><em></em></span><select class="arch" aria-label="左侧拓扑"></select></label>
+        <label><span class="tab"><strong></strong><em></em></span><select class="arch" aria-label="右侧拓扑"></select></label>
+      </div>
+    </footer>
+  </main>
+  <dialog id="source-dialog">
+    <div class="dialog-top"><h2>构图依据</h2><button id="close-sources" type="button" aria-label="关闭">×</button></div>
+    <div id="source-content"></div>
+  </dialog>
+  <script type="module" src="app.js?v=33"></script>
+</body>
+</html>
