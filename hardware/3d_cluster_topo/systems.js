@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getLang, tx } from './i18n.js?v=36';
+import { getLang, tx } from './i18n.js?v=52';
 
 function loc(value) {
   if (Array.isArray(value)) return value.map(loc);
@@ -19,6 +19,8 @@ const C = {
   nvs: 0x2f6fdb,
   nic: 0xd39b2a,
   ib: 0xe36a2c,
+  param: 0xe36a2c,
+  storage: 0x4f8fbf,
   eth: 0x8b6ad6,
   cpu: 0x8b98a6,
   board: 0x4c5648,
@@ -87,27 +89,42 @@ const SYSTEMS = {
   'a5-950': {
     name: { zh: '华为 A5 超节点', en: 'Huawei A5 SuperPoD' },
     short: { zh: 'A5 超节点', en: 'A5 SuperPoD' },
-    tagline: { zh: '64 NPU · 柜内灵衢 · 柜间 L1/L2', en: '64 NPU · in-rack Lingqu · L1/L2 between racks' },
-    summary: { zh: '一台 A5 计算柜：卡内是 950DT 的 AI Die、IO Die 和片上内存，柜内 8 个计算节点经正交灵衢全电互联，多柜时由柜内 L1 刀片上到灵衢互联柜的 L2。跨超节点的参数面改走 RoCE。', en: 'One A5 compute rack: the package holds 950DT AI dies, IO dies, and on-package memory. Eight compute nodes inside the rack use orthogonal all-electrical Lingqu. Multi-rack systems go from in-rack L1 blades to L2 in the Lingqu interconnect racks. Cross-SuperPoD parameter traffic uses RoCE.' },
+    tagline: { zh: '64 NPU · 1D Mesh+Clos · 参数面 RoCE', en: '64 NPU · 1D mesh+Clos · RoCE parameter plane' },
+    summary: { zh: '一台 A5 1D PoD 计算柜：卡内是 950DT，柜内 8 块 NPU 板、8 块 CPU 板和 4 块正交交换板全电互联。板内 8 卡 Mesh，跨板走交换板 Clos。每颗 CPU 直连 4 颗 NPU。参数面由 NPU 经交换板上到 1825，再出 RoCE。单柜 64 卡流量留在柜内；多柜时交换板出 800G 上到 L2。', en: 'One A5 1D PoD compute rack: the package is 950DT. Eight NPU boards, eight CPU boards, and four orthogonal switch boards use all-electrical interconnect. Eight cards on a board mesh directly; cross-board traffic uses Clos on the switch boards. Each CPU attaches four NPUs. The parameter plane goes from NPU through the switch board to 1825, then out over RoCE. A single 64-card rack stays in-rack; multi-rack systems leave the switch boards on 800G toward L2.' },
     sources: [
-      { title: { zh: 'A5 超节点介绍', en: 'A5 SuperPoD introduction' }, url: 'https://support.huaweicloud.com/resmgmt-modelarts/resmgmt-a5_0002.html', note: { zh: '950DT 合封 2 个 AI Die、2 个 IO Die、4 个片上内存模块，96GB、4TB/s。单柜 16 个鲲鹏 950 加 64 个 950DT，柜内全电互联，OD 正交架构。', en: '950DT packages 2 AI dies, 2 IO dies, and 4 on-package memory modules, 96GB and 4TB/s. One rack has 16 Kunpeng 950 CPUs and 64 950DT chips, all-electrical in-rack interconnect, and an OD orthogonal layout.' } },
-      { title: { zh: 'A5 的组网拓扑', en: 'A5 networking topology' }, url: 'https://support.huaweicloud.com/resmgmt-modelarts/resmgmt-a5_0003.html', note: { zh: '每柜 64 组 NPU、4 块灵衢互联刀片，每块 32 口，共 128 个 800G，分成 8 个平面。单柜 64 卡时流量留在柜内 L1。1024 卡是 16 个计算柜加 2 个灵衢互联柜。', en: 'Each rack has 64 NPU groups and 4 Lingqu interconnect blades, 32 ports each, 128×800G in 8 planes. A single 64-card rack keeps traffic on in-rack L1. 1024 cards use 16 compute racks plus 2 Lingqu interconnect racks.' } },
+      { title: { zh: 'A5 超节点介绍', en: 'A5 SuperPoD introduction' }, url: 'https://support.huaweicloud.com/resmgmt-modelarts/resmgmt-a5_0002.html', note: { zh: '950DT 合封 2 个 AI Die、2 个 IO Die、4 个片上内存模块，96GB、4TB/s。单柜 16 个鲲鹏 950 加 64 个 950DT，柜内全电互联，OD 正交架构。1825 是参数面 RNIC，5808 是灵衢互联设备，Union 是柜内交换芯片。', en: '950DT packages 2 AI dies, 2 IO dies, and 4 on-package memory modules, 96GB and 4TB/s. One rack has 16 Kunpeng 950 CPUs and 64 950DT chips, all-electrical in-rack interconnect, and an OD orthogonal layout. 1825 is the parameter-plane RNIC, 5808 is the Lingqu interconnect device, and Union is the in-rack switch chip.' } },
+      { title: { zh: 'A5 的组网拓扑', en: 'A5 networking topology' }, url: 'https://support.huaweicloud.com/resmgmt-modelarts/resmgmt-a5_0003.html', note: { zh: '每柜 64 组 NPU、4 块灵衢互联刀片，每块 32 口，共 128 个 800G，分成 8 个平面。单柜 64 卡时流量留在柜内 L1。公开页写 1024 卡是 16 个计算柜加 2 个灵衢互联柜；产品彩页写 16 计算柜加 4 互联柜。', en: 'Each rack has 64 NPU groups and 4 Lingqu interconnect blades, 32 ports each, 128×800G in 8 planes. A single 64-card rack keeps traffic on in-rack L1. The public page says 1024 cards use 16 compute racks plus 2 Lingqu interconnect racks; the product brochure says 16 compute racks plus 4 interconnect racks.' } },
       { title: { zh: '昇腾 950 NPU 架构白皮书', en: 'Ascend 950 NPU architecture white paper' }, url: 'https://public-download.obs.cn-east-2.myhuaweicloud.com/ascend/%E6%98%87%E8%85%BE950%20NPU%E6%9E%B6%E6%9E%84%E7%99%BD%E7%9A%AE%E4%B9%A6.pdf#page=14', note: { zh: '左右 IO Die、中间两颗 AI Die，片上内存经 Memory Interface 挂在 AI Die 上下。Die 之间走 D2D Clink。18 个 UB 端口，双向 2016GB/s。单颗 IO Die 内 9 个端口可转发。950 之间有直连，各卡再上到 Switch。', en: 'IO dies on the sides, two AI dies in the middle, on-package memory above and below each AI die through Memory Interface. Dies connect with D2D Clink. 18 UB ports, 2016GB/s bidirectional. One IO die can forward among 9 ports. 950 chips have direct links, and each chip also uplinks to switches.' } },
       { title: { zh: 'LightCounting · Atlas 950 SuperPoD', en: 'LightCounting · Atlas 950 SuperPoD' }, url: 'https://www.lightcounting.com/newsletter/en/july-2026-atlas-950-superpod-achieves-all-optical-interconnection-with-superior-cost-and-power-efficiency-450', note: { zh: '每个计算托盘内 8 颗 NPU 用电链路 Mesh 互联，柜内 8 个托盘再经正交背板 Clos 互联。', en: '8 NPUs in each compute tray mesh over electrical links, and the 8 trays in a rack then Clos-connect through the orthogonal backplane.' } },
+      { title: { zh: 'Atlas 950 SuperPoD 产品页', en: 'Atlas 950 SuperPoD product page' }, url: 'https://www.hiascend.com/hardware/cluster', note: { zh: '单柜灵衢互联最大 64×1.68TB/s 双向。跨柜全光互联，光模块 2+2 保护。最大 1024 卡。', en: 'In-rack Lingqu interconnect is up to 64×1.68TB/s bidirectional. Cross-rack links are all-optical with 2+2 optical protection. Maximum scale is 1024 cards.' } },
     ],
     notes: [
-      { zh: '每柜 8 个计算节点、64 组 NPU、16 个鲲鹏。图上按每节点 8 卡、2 颗 CPU 画出。', en: 'Each rack has 8 compute nodes, 64 NPU groups, and 16 Kunpeng CPUs. The drawing uses 8 cards and 2 CPUs per node.' },
-      { zh: '计算柜内有互联芯片、8 个 NPU、8 个 CPU、4 块 L1 刀片和 2 台 IO 转换刀片。图上按一个节点展开 8 卡和 2 颗 CPU，其余 7 个节点收到后面。每颗 NPU 画到 4 组互联芯片，进入柜内灵衢。', en: 'The compute rack has fabric chips, 8 NPUs, 8 CPUs, 4 L1 blades, and 2 IO conversion blades. The drawing expands one node as 8 cards and 2 CPUs and collapses the other 7 nodes behind it. Each NPU is drawn to 4 fabric-chip groups and enters the in-rack Lingqu.' },
-      { zh: '一柜画成 8 个 NPU 和 8 个 CPU。单柜 16 个鲲鹏、64 个 950DT。展开的那个节点按 8 卡加 2 颗 CPU 画。上半部是 NPU 接到 L1 刀片上的 2、8、8、2 互联芯片，再出柜到 L2。下半部是 CPU 接到两侧各 2 颗互联芯片，以及两台 IO 转换刀片上的 UB 网卡，再出参数面。', en: 'One rack is drawn as 8 NPUs and 8 CPUs. Each rack has 16 Kunpeng CPUs and 64 950DT chips. The expanded node is drawn as 8 cards plus 2 CPUs. The upper half takes NPUs to the 2, 8, 8, 2 fabric chips on the L1 blades, then off-rack to L2. The lower half takes CPUs to two fabric chips on each side and to the UB NICs on the two IO conversion blades, then out to the parameter plane.' },
-      { zh: '950 之间有直连，各卡再上到 Switch。计算托盘内 8 卡 Mesh。图上 8 卡之间按 Mesh 画出，每对卡一条线，同时每颗 NPU 再扇入 L1 侧互联芯片。', en: '950 chips have direct links, and each chip also uplinks to switches. An 8-card mesh sits inside a compute tray. The drawing shows a mesh among the 8 cards, one line per pair, and also fans each NPU into the L1-side fabric chips.' },
-      { zh: '存储面是计算节点的 2×200GE，接到存储 Leaf。业务面和带外也从计算节点出去。', en: 'Storage uses 2×200GE from each compute node to storage leaves. Service and out-of-band also leave from the compute node.' },
-      { zh: '跨超节点的参数面走灵衢 IO 转换刀片，出 RoCE。', en: 'The cross-SuperPoD parameter plane leaves through Lingqu IO conversion blades over RoCE.' },
-      { zh: '1024 卡用 2 个灵衢互联柜，每柜 8 台 L2、每台 128 口。图上画出互联柜这一侧的 L2。', en: '1024 cards use 2 Lingqu interconnect racks, 8 L2 devices per rack, 128 ports each. The drawing shows L2 on the interconnect-rack side.' },
-      { zh: '950DT 片上内存 96GB、4TB/s。', en: '950DT on-package memory is 96GB at 4TB/s.' },
-      { zh: '参数面每柜出 16 或 32 个 800G RoCE 口。每台 IO 转换刀片 8 个 UB 网卡。存储面每节点 2×200GE，两个口分别接两台 Leaf。业务面默认每节点 2×25GE，接到两台接入交换机。带外是 GE 交换机。', en: 'The parameter plane leaves each rack through 16 or 32 800G RoCE ports. Each IO conversion blade has 8 UB NICs. Storage uses 2×200GE per node, one port to each of two leaves. The service plane defaults to 2×25GE per node into two access switches. Out-of-band uses a GE switch.' },
-      { zh: '每块 L1 刀片承担 2 个平面，每个平面接两台 L2。图上把平面 1 画在 L1-1，这块刀片的另一个平面和其他刀片一起收到「其余平面 L2」。', en: 'Each L1 blade carries 2 planes, and each plane attaches to two L2 devices. The drawing places plane 1 on L1-1; the other plane on that blade and the other blades collapse into “other-plane L2”.' },
+      { zh: '一柜按物理板卡画：8 块 NPU 板（每板 8 颗 950DT）、8 块 CPU 板（每板 2 颗鲲鹏 950）、4 块交换板、2 块 1825 参数面网卡板、1 块 SMN。图上展开其中 1 块 NPU 板和对应的 2 颗 CPU，其余板卡收到后面。', en: 'One rack is drawn by physical boards: 8 NPU boards (8×950DT each), 8 CPU boards (2×Kunpeng 950 each), 4 switch boards, 2×1825 parameter-plane NIC boards, and 1 SMN. The drawing expands one NPU board and its 2 CPUs, and collapses the other boards behind.' },
+      { zh: '950DT 的 18 个 400G UB 口分成：X 向 7 口做板内 Mesh，Y 向 7 口做跨板，交换向 4 口各进 1 个平面。板内带宽约 350GB/s，跨板约 400GB/s，出框约 200GB/s。', en: 'The 18×400G UB ports on 950DT split into 7 X-direction ports for in-board mesh, 7 Y-direction ports for cross-board links, and 4 switch ports, one per plane. In-board bandwidth is about 350GB/s, cross-board about 400GB/s, and off-rack about 200GB/s.' },
+      { zh: 'H2D 是 CPU 直连 NPU，不是先上交换芯片再绕回。C1 管 D3/D4/D5/D6，C2 管 D1/D2/D7/D8，PoD 上每 NPU 约 100GB/s。每 NPU 对应主机内存 288GB，CPU:NPU=1:4。', en: 'H2D is a direct CPU-to-NPU link, not a detour through switch chips. C1 owns D3/D4/D5/D6 and C2 owns D1/D2/D7/D8, about 100GB/s per NPU on the PoD. Each NPU has 288GB of host memory, and CPU:NPU is 1:4.' },
+      { zh: '4 块交换板就是柜内 L1。每块 20 颗互联芯片，不再另画一层“2/8/8/2 芯片再上 L1”。柜内 4 个交换平面，出框收成 8 个光平面。', en: 'The 4 switch boards are the in-rack L1. Each board has 20 fabric chips; the drawing no longer inserts a separate 2/8/8/2 chip layer before L1. The rack has 4 switch planes, which become 8 optical planes off-rack.' },
+      { zh: '参数面从 NPU 经交换板到 1825，再出 RoCE。CPU 到 1825 只走 H2N 管控。每颗 NPU 对接 2 个 1825，一块故障切到另一块。8 卡规格约 200G/D（25GB/s），16 卡规格约 400G/D。每柜出 16 或 32 个 800G RoCE 口。', en: 'The parameter plane goes from NPU through the switch board to 1825, then out over RoCE. CPU-to-1825 is H2N control only. Each NPU attaches two 1825 NICs and fails over if one fails. The 8-NIC board is about 200G/D (25GB/s); the 16-NIC board is about 400G/D. Each rack leaves through 16 or 32 800G RoCE ports.' },
+      { zh: '存储面走 CPU 板上的 SDI，每节点 2×200GE，分别接两台存储 Leaf。业务面默认每节点 2×25GE。带外由 SMN 汇聚到 GE 交换机。', en: 'Storage leaves the SDI on the CPU board, 2×200GE per node, one port to each of two storage leaves. The service plane defaults to 2×25GE per node. Out-of-band is aggregated by SMN onto a GE switch.' },
+      { zh: '单柜 64 卡时总线面留在柜内交换板，不接 L2。1024 卡视图按公开组网页画 16 台 L2、2 个互联柜；平面 1 画出 L2 A/B，光模块按 2+2 画双链路。', en: 'A single 64-card rack keeps the bus plane on in-rack switch boards and does not attach L2. The 1024-card view follows the public networking page: 16 L2 devices and 2 interconnect racks. Plane 1 shows L2 A/B, and optical modules are drawn as 2+2 dual links.' },
+      { zh: '950DT 片上内存 96GB、4TB/s。单卡灵衢互联公开规格是 1.68TB/s 双向。', en: '950DT on-package memory is 96GB at 4TB/s. The public per-card Lingqu figure is 1.68TB/s bidirectional.' },
     ],
-    draw(api) { drawA5(api); },
+    draw(api, opts) { drawA5(api, opts); },
+  },
+  'a5-pc16': {
+    name: { zh: '华为 A5 PC16', en: 'Huawei A5 PC16' },
+    short: { zh: 'A5 PC16', en: 'A5 PC16' },
+    tagline: { zh: '16 NPU · 超节点 128 卡 · 参数面 UBG', en: '16 NPU · 128-card SuperPoD · UBG parameter plane' },
+    summary: { zh: 'A5 PC16 是另一种 DT 形态：单节点 16 卡、2 颗 CPU，CPU:NPU=1:8。超平面做到 128 卡，少一层 L2，出框带宽高于 1D PoD。跨节点参数面走 UBG，规模小于 PoD 的 RoCE 集群。', en: 'A5 PC16 is the other DT form: 16 cards and 2 CPUs per node, CPU:NPU=1:8. The superplane reaches 128 cards, drops the L2 layer, and has higher off-node bandwidth than the 1D PoD. Cross-node parameter traffic uses UBG, at a smaller cluster scale than the PoD RoCE fabric.' },
+    sources: [
+      { title: { zh: 'A5 超节点介绍', en: 'A5 SuperPoD introduction' }, url: 'https://support.huaweicloud.com/resmgmt-modelarts/resmgmt-a5_0002.html', note: { zh: '950DT 合封 2 个 AI Die、2 个 IO Die、4 个片上内存模块。PC16 与 1D PoD 共用 DT 芯片，节点和超平面规模不同。', en: '950DT packages 2 AI dies, 2 IO dies, and 4 on-package memory modules. PC16 and the 1D PoD share the DT chip, with different node and superplane scales.' } },
+    ],
+    notes: [
+      { zh: '本地形态比对：PC16 单节点 16×950DT、2×鲲鹏，CPU:NPU=1:8，H2D 约 50GB/s，每 NPU 主机内存约 144GB。片上内存 96GB 或 144GB。', en: 'Local form-factor comparison: a PC16 node has 16×950DT and 2 Kunpeng CPUs, CPU:NPU=1:8, H2D about 50GB/s, and about 144GB host memory per NPU. On-package memory is 96GB or 144GB.' },
+      { zh: '超平面 128 卡，板内仍是 Mesh+Clos，出框约 400GB/s，比 1D PoD 的 200GB/s 高一倍，并少一层 L2。', en: 'The superplane is 128 cards. In-board traffic is still mesh+Clos. Off-node bandwidth is about 400GB/s, twice the 1D PoD 200GB/s, and there is one fewer L2 layer.' },
+      { zh: '参数面从 RoCE 换成 UBG，约 50GB/s，集群规模约 16K，小于 PoD 的 64K RoCE 口径。', en: 'The parameter plane changes from RoCE to UBG at about 50GB/s. Cluster scale is about 16K, smaller than the PoD 64K RoCE figure.' },
+      { zh: '图上展开一个 16 卡节点：两排各 8 卡，各自做 8 卡 Mesh，2 颗 CPU 分列两侧。两排都上到 L1，组成 128 卡超平面。其余节点收到后面。DCN 是 2×200Gbps，走存储和业务，不进入超平面。', en: 'The drawing expands one 16-card node as two rows of 8 cards, each with its own 8-card mesh, and 2 CPUs on the sides. Both rows rise to L1 and form the 128-card superplane. Other nodes collapse behind. DCN is 2×200Gbps for storage and service traffic, and does not enter the superplane.' },
+    ],
+    draw(api) { drawA5Pc16(api); },
   },
   gb300: {
     name: { zh: 'GB300 NVL72', en: 'GB300 NVL72' },
@@ -335,21 +352,17 @@ function drawNvl72({ addBox, addLink, addTag }) {
   addLink(0, 1.16, 2.55, 1.15, 6.01, 0.15, 'eth', false);
 }
 
-function drawA5({ addBox, addLink, addTag, addTrace, addCallout }) {
-  addTag(tx('卡内', 'On-package'), -4.4, 0.28, 2.7);
-  addTag(tx('柜内', 'In-rack'), -4.45, 2.55, 0.2);
-  addTag(tx('柜间', 'Between racks'), -4.4, 5.15, 0.15);
-
+function draw950Package({ addBox, addTrace }) {
   addBox({ title: tx('950DT 封装', '950DT package'), label: '950DT', x: 0, y: 0.18, z: 3.15, w: 3.7, h: 0.14, d: 1.42, color: C.board, kind: 'board',
     blurb: tx('展开的是一颗昇腾 950DT。从左到右是 IO Die、AI Die、AI Die、IO Die，片上内存挂在两颗 AI Die 的上下两侧。基板上的短条是 D2D 和 Memory Interface，用来说明卡内结构。虚线指向上面被展开的那颗 NPU。', 'This expands one Ascend 950DT. From left to right: IO Die, AI Die, AI Die, IO Die, with on-package memory above and below the two AI dies. Short bars on the substrate are D2D and Memory Interface, used to explain on-package structure. The dashed line points to the NPU being expanded above.') });
   addBox({ title: 'IO Die 0', label: 'IO', x: -1.48, y: 0.4, z: 3.15, w: 0.42, h: 0.16, d: 0.4, color: C.nvs, kind: 'io',
-    blurb: tx('左侧 IO Die。上面有 HiLink、UB 控制器和 PCIe 控制器。它经 D2D 连到左侧 AI Die，对外出 9 个 x4 端口。', 'Left IO die. It holds HiLink, the UB controller, and the PCIe controller. It connects over D2D to the left AI die and exposes 9 x4 ports.') });
+    blurb: tx('左侧 IO Die。对外出 9 个 x4 UB 口。整芯片 18 口：X 向 7 口做板内 Mesh，Y 向 7 口做跨板，交换向 4 口各进 1 个平面。', 'Left IO die. It exposes 9 x4 UB ports. The chip has 18 ports: 7 X-direction ports for in-board mesh, 7 Y-direction ports for cross-board links, and 4 switch ports, one per plane.') });
   addBox({ title: 'AI Die 0', label: 'AI', x: -0.52, y: 0.4, z: 3.15, w: 0.5, h: 0.16, d: 0.42, color: C.die, kind: 'die',
     blurb: tx('左侧 AI Die，负责计算。它经 D2D 连左侧 IO Die 和右侧 AI Die，并经 Memory Interface 接自己的两块片上内存。', 'Left AI die, used for compute. It connects over D2D to the left IO die and the right AI die, and over Memory Interface to its two on-package memory modules.') });
   addBox({ title: 'AI Die 1', label: 'AI', x: 0.52, y: 0.4, z: 3.15, w: 0.5, h: 0.16, d: 0.42, color: C.die, kind: 'die',
     blurb: tx('右侧 AI Die，和左侧对称。两颗 AI Die 之间走 D2D Clink，软件看到统一地址空间。', 'Right AI die, symmetric with the left. The two AI dies use D2D Clink, and software sees one address space.') });
   addBox({ title: 'IO Die 1', label: 'IO', x: 1.48, y: 0.4, z: 3.15, w: 0.42, h: 0.16, d: 0.4, color: C.nvs, kind: 'io',
-    blurb: tx('右侧 IO Die。整芯片 18 个 UB 端口，双向合计 2016GB/s。单颗 IO Die 内 9 个端口可以转发，转发流量不必进入计算 Die。', 'Right IO die. The chip has 18 UB ports, 2016GB/s bidirectional. One IO die can forward among its 9 ports without entering the compute die.') });
+    blurb: tx('右侧 IO Die。整芯片 18 个 UB 端口，双向合计约 2016GB/s；公开单卡灵衢规格是 1.68TB/s 双向。单颗 IO Die 内 9 个端口可以转发。', 'Right IO die. The chip has 18 UB ports, about 2016GB/s bidirectional; the public per-card Lingqu figure is 1.68TB/s bidirectional. One IO die can forward among its 9 ports.') });
   const gm = [
     { title: tx('片上内存 0', 'On-package memory 0'), x: -0.52, z: 2.58 },
     { title: tx('片上内存 1', 'On-package memory 1'), x: -0.52, z: 3.72 },
@@ -367,124 +380,235 @@ function drawA5({ addBox, addLink, addTag, addTrace, addCallout }) {
   addTrace(-0.52, 0.29, 3.36, -0.52, 0.29, 3.60, 'mem');
   addTrace(0.52, 0.29, 2.94, 0.52, 0.29, 2.70, 'mem');
   addTrace(0.52, 0.29, 3.36, 0.52, 0.29, 3.60, 'mem');
+}
 
-  addBox({ title: tx('其余计算节点', 'Other compute nodes'), label: '', x: 0, y: 1.12, z: 0.28, w: 6.4, h: 0.16, d: 0.5, color: C.tray, kind: 'tray',
-    blurb: tx('一柜 8 个计算节点。前面这一排是其中一个，后面这块代表其余 7 个，同样接入柜内互联芯片。', 'One rack has 8 compute nodes. The front row is one of them; the slab behind stands for the other 7, which also attach the in-rack fabric chips.') });
+function drawA5SidePlanes({ addBox, addLink }, fromX, fromY, fromZ, oobFrom, mode = 'pod') {
+  const pc16 = mode === 'pc16';
+  addBox({ title: tx('存储 Spine', 'Storage spine'), label: tx('存储 Spine', 'Storage spine'), x: -4.15, y: 6.52, z: 0.7, w: 1.05, h: 0.22, d: 0.3, color: C.storage, kind: 'spine',
+    blurb: tx('存储面 Leaf 再上到存储区 Spine。', 'Storage-plane leaves rise to the storage-zone spine.') });
+  addBox({ title: tx('存储 Leaf A', 'Storage leaf A'), label: tx('存储 A', 'Storage A'), x: -4.15, y: 6.16, z: 0.7, w: 0.92, h: 0.22, d: 0.3, color: C.storage, kind: 'eth',
+    blurb: pc16
+      ? tx('PC16 的 DCN 是 2×200Gbps。其中一个口进存储 Leaf，Leaf 再上到 Spine。', 'PC16 DCN is 2×200Gbps. One port enters a storage leaf, then the leaf rises to the spine.')
+      : tx('每个 CPU 节点的 2×200GE 分别接到两台存储 Leaf，Leaf 再上到 Spine，上下行 1:1。', 'Each CPU node’s 2×200GE attaches to two storage leaves, then the leaves rise to the spine at 1:1 up and down.') });
+  addBox({ title: tx('存储 Leaf B', 'Storage leaf B'), label: tx('存储 B', 'Storage B'), x: -4.15, y: 5.84, z: 0.7, w: 0.92, h: 0.22, d: 0.3, color: C.storage, kind: 'eth',
+    blurb: pc16
+      ? tx('DCN 的另一个 200Gbps 口也可以进第二台存储 Leaf。', 'The other 200Gbps DCN port can enter the second storage leaf.')
+      : tx('存储面的第二台 Leaf。节点的另一个 200GE 口接到这里。', 'The second storage-plane leaf. The node’s other 200GE port attaches here.') });
+  addBox({ title: tx('业务汇聚', 'Service aggregation'), label: tx('汇聚', 'Agg'), x: -4.15, y: 5.5, z: 0.7, w: 0.92, h: 0.22, d: 0.3, color: C.eth, kind: 'eth',
+    blurb: tx('业务面两台接入交换机再上到汇聚交换机。', 'The two service-plane access switches rise to the aggregation switch.') });
+  addBox({ title: tx('业务接入 A', 'Service access A'), label: tx('业务 A', 'Service A'), x: -4.15, y: 5.18, z: 0.7, w: 0.92, h: 0.22, d: 0.3, color: C.eth, kind: 'eth',
+    blurb: pc16
+      ? tx('PC16 业务和带内走 DCN 的 200Gbps，不使用 1D PoD 的 2×25GE。', 'PC16 service and in-band traffic uses the 200Gbps DCN, not the 1D PoD 2×25GE.')
+      : tx('业务面含带内管理。默认每节点 2×25GE，分别接到两台接入交换机，再汇聚。', 'The service plane includes in-band management. The default is 2×25GE per node, one port to each of two access switches, then aggregation.') });
+  addBox({ title: tx('业务接入 B', 'Service access B'), label: tx('业务 B', 'Service B'), x: -4.15, y: 4.86, z: 0.7, w: 0.92, h: 0.22, d: 0.3, color: C.eth, kind: 'eth',
+    blurb: tx('业务面的第二台接入交换机。', 'The second service-plane access switch.') });
+  addBox({ title: tx('带外管理', 'Out-of-band management'), label: tx('带外', 'OOB'), x: -4.15, y: 4.52, z: 0.7, w: 0.92, h: 0.22, d: 0.3, color: C.eth, kind: 'eth',
+    blurb: tx('带外管理面走 GE 交换机，由 SMN 汇聚设备管理流量。', 'The out-of-band plane uses a GE switch. SMN aggregates device-management traffic.') });
+  addLink(fromX, fromY, fromZ, -4.15, 6.05, 0.7, 'eth', false);
+  addLink(fromX, fromY, fromZ, -4.15, 5.73, 0.7, 'eth', false);
+  addLink(-4.15, 6.16, 0.7, -4.15, 6.41, 0.7, 'eth', false);
+  addLink(-4.15, 5.84, 0.7, -4.15, 6.41, 0.7, 'eth', false);
+  addLink(fromX, fromY, fromZ, -4.15, 5.07, 0.7, 'eth', false);
+  addLink(fromX, fromY, fromZ, -4.15, 4.75, 0.7, 'eth', false);
+  addLink(-4.15, 5.18, 0.7, -4.15, 5.39, 0.7, 'eth', false);
+  addLink(-4.15, 4.86, 0.7, -4.15, 5.39, 0.7, 'eth', false);
+  addLink(oobFrom.x, oobFrom.y, oobFrom.z, -4.15, 4.41, 0.7, 'eth', false);
+}
 
-  addBox({ title: tx('鲲鹏 950 A', 'Kunpeng 950 A'), label: 'CPU', x: -3.55, y: 1.72, z: 1.35, w: 0.7, h: 0.36, d: 0.5, color: C.cpu, kind: 'cpu',
-    blurb: tx('单柜 16 个鲲鹏 950、8 个计算节点。图上按每节点 2 颗 CPU 画出。CPU 与 NPU 走柜内灵衢，存储面和业务面也从计算节点出去。', 'One rack has 16 Kunpeng 950 CPUs and 8 compute nodes. The drawing uses 2 CPUs per node. CPU and NPU traffic uses in-rack Lingqu; storage and service planes also leave from the compute node.') });
+function drawA5(api, opts = {}) {
+  const { addBox, addLink, addPath, addTag, addCallout } = api;
+  const scale = String(opts.scale || '1024') === '64' ? 64 : 1024;
+  addTag(tx('卡内', 'On-package'), -4.4, 0.28, 2.7);
+  addTag(tx('柜内', 'In-rack'), -4.45, 2.55, 0.2);
+  addTag(scale === 64 ? tx('单柜', 'Single rack') : tx('柜间', 'Between racks'), -4.4, 5.15, 0.15);
+  draw950Package(api);
+
+  addBox({ title: tx('其余 CPU 板', 'Other CPU boards'), label: tx('其余 CPU 板 ×7', 'Other CPU boards ×7'), x: -1.85, y: 2.06, z: -0.92, w: 3.05, h: 0.2, d: 0.4, color: C.cpu, kind: 'cpu', labelDy: 0.22,
+    blurb: tx('一柜 8 块 CPU 板，每板 2 颗鲲鹏 950 和 1 块 SDI。前面展开其中一块的 C1、C2，这块代表其余 7 块。CPU 经 H2D 连到对应 NPU 板，SDI 走存储和业务面，不走参数面。', 'One rack has 8 CPU boards, each with 2 Kunpeng 950 CPUs and 1 SDI. The front expands C1 and C2 on one board; this slab stands for the other 7. CPUs reach their NPU boards over H2D. SDI carries storage and service traffic, not the parameter plane.') });
+  addBox({ title: tx('其余 NPU 板', 'Other NPU boards'), label: tx('其余 NPU 板 ×7', 'Other NPU boards ×7'), x: 1.85, y: 2.06, z: -0.92, w: 3.05, h: 0.2, d: 0.4, color: 0x3f6b22, kind: 'tray', labelDy: 0.22,
+    blurb: tx('一柜 8 块 NPU 板，每板 8 颗 950DT。前面这一排是其中一块，这块代表其余 7 块。这些板经 H2D 接对应 CPU 板，跨板和参数面都上到 4 块正交交换板。', 'One rack has 8 NPU boards, 8×950DT each. The front row is one board; this slab stands for the other 7. These boards attach to their CPU boards over H2D, and both cross-board and parameter-plane traffic rise to the 4 orthogonal switch boards.') });
+  addLink(-0.32, 2.06, -0.92, 0.32, 2.06, -0.92, 'ub', true);
+  addTag(tx('H2D', 'H2D'), 0, 2.28, -0.92);
+
+  addBox({ title: tx('NPU 板', 'NPU board'), label: '', x: 0, y: 1.43, z: 1.42, w: 6.0, h: 0.08, d: 0.56, color: C.board, kind: 'board',
+    blurb: tx('展开的这一块 NPU 板，上面是 8 颗 950DT。板内 Mesh，跨板和参数面都先上到交换板。', 'This expanded NPU board holds 8×950DT. In-board traffic meshes; cross-board and parameter-plane traffic both rise to the switch boards first.') });
+  addBox({ title: tx('鲲鹏 950 C2', 'Kunpeng 950 C2'), label: 'C2', x: -3.55, y: 1.68, z: 1.42, w: 0.7, h: 0.36, d: 0.5, color: C.cpu, kind: 'cpu',
+    blurb: tx('这块 CPU 板上的第二颗鲲鹏 950。H2D 直连 D1、D2、D7、D8。单柜 16 颗 CPU、64 颗 NPU，CPU:NPU=1:4。每板 24 条 DDR5，每 NPU 对应主机内存 288GB。', 'The second Kunpeng 950 on this CPU board. H2D attaches directly to D1, D2, D7, and D8. One rack has 16 CPUs and 64 NPUs, CPU:NPU=1:4. Each board has 24 DDR5 DIMMs, and each NPU has 288GB of host memory.') });
   const nx = [];
   for (let i = 0; i < 8; i++) {
     const x = -2.55 + i * 0.72;
     nx.push(x);
-    addBox({ title: `NPU ${i}`, label: `N${i}`, x, y: 1.72, z: 1.35, w: 0.58, h: 0.36, d: 0.48, color: C.gpu, kind: 'gpu',
-      blurb: tx(`计算节点内的第 ${i} 颗 950DT。节点内与其他 950 直连，再扇入柜内互联芯片，然后上到 L1 刀片。`, `950DT number ${i} in the compute node. Inside the node it links directly to the other 950 chips, then fans into the in-rack fabric chips and up to the L1 blades.`) });
+    addBox({ title: `NPU D${i + 1}`, label: `D${i + 1}`, x, y: 1.68, z: 1.42, w: 0.58, h: 0.36, d: 0.48, color: C.gpu, kind: 'gpu',
+      blurb: tx(`这块 NPU 板上的第 ${i + 1} 颗 950DT。板内与其他 7 卡 X 向 Mesh 直连，跨板经交换板 Clos，参数面再经交换板上到 1825。`, `950DT number ${i + 1} on this NPU board. In-board it meshes with the other 7 cards on X-direction links, crosses boards through switch-board Clos, and reaches 1825 through the same switch boards for the parameter plane.`) });
   }
-  addBox({ title: tx('鲲鹏 950 B', 'Kunpeng 950 B'), label: 'CPU', x: 3.5, y: 1.72, z: 1.35, w: 0.7, h: 0.36, d: 0.5, color: C.cpu, kind: 'cpu',
-    blurb: tx('同一计算节点上的第二颗鲲鹏 950。', 'The second Kunpeng 950 on the same compute node.') });
-  addCallout(0, 0.25, 2.44, nx[3], 1.54, 1.35);
+  addBox({ title: tx('鲲鹏 950 C1', 'Kunpeng 950 C1'), label: 'C1', x: 3.5, y: 1.68, z: 1.42, w: 0.7, h: 0.36, d: 0.5, color: C.cpu, kind: 'cpu',
+    blurb: tx('这块 CPU 板上的第一颗鲲鹏 950。H2D 直连 D3、D4、D5、D6，每 NPU 约 100GB/s。', 'The first Kunpeng 950 on this CPU board. H2D attaches directly to D3, D4, D5, and D6, about 100GB/s per NPU.') });
+  addCallout(0, 0.25, 2.44, nx[3], 1.5, 1.42);
   for (let i = 0; i < 8; i++) {
-    for (let j = i + 1; j < 8; j++) addLink(nx[i], 1.72, 1.60, nx[j], 1.72, 1.60, 'ub', false);
+    for (let j = i + 1; j < 8; j++) addLink(nx[i], 1.68, 1.66, nx[j], 1.68, 1.66, 'ub', false);
+  }
+  [0, 1, 6, 7].forEach((i, n) => addLink(-3.55, 1.68, 1.42, nx[i], 1.68, 1.42, 'ub', n === 0));
+  [2, 3, 4, 5].forEach((i, n) => addLink(3.5, 1.68, 1.42, nx[i], 1.68, 1.42, 'ub', n === 0));
+  addTag(tx('板内 350GB/s', 'In-board 350GB/s'), 0.15, 2.18, 1.72);
+  addTag(tx('H2D 100GB/s', 'H2D 100GB/s'), -4.35, 1.42, 1.42);
+
+  addBox({ title: 'SDI 6.0', label: 'SDI', x: -3.62, y: 1.22, z: 2.42, w: 0.68, h: 0.18, d: 0.26, color: C.eth, kind: 'nic', labelDy: -0.22,
+    blurb: tx('每块 CPU 板 1 块 SDI 6.0，走 VPC、存储和业务面。存储 2×200GE，业务默认 2×25GE。', 'Each CPU board has one SDI 6.0 for VPC, storage, and the service plane. Storage is 2×200GE; the service plane defaults to 2×25GE.') });
+  addLink(-3.55, 1.5, 1.55, -3.62, 1.28, 2.32, 'eth', false);
+
+  const sfuX = [];
+  for (let i = 0; i < 4; i++) {
+    const x = -2.25 + i * 1.5;
+    sfuX.push(x);
+    addBox({ title: tx(`交换板 L1-${i + 1}`, `Switch board L1-${i + 1}`), label: `L1-${i + 1}`, x, y: 2.72, z: 0.08, w: 0.48, h: 0.92, d: 0.62, color: C.nvs, kind: 'l1',
+      blurb: tx('柜内灵衢互联刀片，也是正交交换板。每块 20 颗互联芯片，承担柜内 Clos，并出 2 个光平面。每柜 4 块，合计 128 个 800G 口。单柜 64 卡时总线面留在这些交换板上。', 'In-rack Lingqu interconnect blade, also the orthogonal switch board. Each board has 20 fabric chips, carries in-rack Clos, and leaves on 2 optical planes. One rack has 4 boards and 128×800G ports. A single 64-card rack keeps the bus plane on these boards.') });
+  }
+  for (let i = 0; i < 8; i++) {
+    for (let c = 0; c < 4; c++) addLink(nx[i], 1.86, 1.42, sfuX[c], 2.28, 0.08, 'ub', i === 3 && c === 1);
+  }
+  for (let c = 0; c < 4; c++) addLink(1.85, 2.16, -0.92, sfuX[c], 2.28, 0.08, 'ub', false);
+  addTag(tx('跨板 400GB/s', 'Cross-board 400GB/s'), 3.15, 3.15, 0.35);
+
+  addBox({ title: tx('1825 网卡板 A', '1825 NIC board A'), label: tx('参数面 1825 A', 'Param 1825 A'), x: -2.42, y: 1.22, z: 2.48, w: 1.08, h: 0.2, d: 0.26, color: C.param, kind: 'nic', labelDy: -0.24,
+    blurb: tx('第一块参数面网卡板。8 卡规格每 NPU 约 200G，16 卡规格约 400G。NPU 经交换板到达这里，再转成 RoCE 出柜。', 'The first parameter-plane NIC board. The 8-NIC build is about 200G per NPU; the 16-NIC build is about 400G. NPUs reach this board through the switch boards, then leave as RoCE.') });
+  addBox({ title: tx('1825 网卡板 B', '1825 NIC board B'), label: tx('参数面 1825 B', 'Param 1825 B'), x: 2.42, y: 1.22, z: 2.48, w: 1.08, h: 0.2, d: 0.26, color: C.param, kind: 'nic', labelDy: -0.24,
+    blurb: tx('第二块 1825 板。每颗 NPU 对接两块板上的网卡，一块故障切到另一块。CPU 到 1825 只走 H2N 管控。', 'The second 1825 board. Each NPU attaches NICs on both boards and fails over if one fails. CPU-to-1825 is H2N control only.') });
+  for (let c = 0; c < 4; c++) {
+    const x = sfuX[c];
+    addPath([[x, 2.22, 0.42], [x, 1.92, 1.95], [-2.42, 1.32, 2.48]], 'ub', c === 0);
+    addPath([[x, 2.22, 0.42], [x, 1.92, 1.95], [2.42, 1.32, 2.48]], 'ub', c === 1);
+  }
+  addLink(-3.55, 1.5, 1.67, -2.42, 1.28, 2.48, 'ub', false);
+  addLink(3.5, 1.5, 1.67, 2.42, 1.28, 2.48, 'ub', false);
+  addTag(tx('参数面 25GB/s', 'Param 25GB/s'), -2.85, 3.55, 1.35);
+
+  addBox({ title: 'SMN', label: 'SMN', x: 3.55, y: 2.55, z: 1.85, w: 0.7, h: 0.28, d: 0.32, color: C.eth, kind: 'eth',
+    blurb: tx('柜内管理板。带内管理 NPU、CPU 和交换芯片，带外汇聚到 GE 交换机。', 'In-rack management board. It manages NPUs, CPUs, and switch chips in-band, and aggregates out-of-band traffic onto a GE switch.') });
+  addLink(sfuX[3], 2.4, 0.2, 3.55, 2.55, 1.85, 'ub', false);
+
+  if (scale === 1024) {
+    addBox({ title: tx('平面 1 · L2 A', 'Plane 1 · L2 A'), label: 'L2 A', x: -1.7, y: 4.55, z: 0.85, w: 1.35, h: 0.36, d: 0.5, color: 0x1aa6b8, kind: 'l2',
+      blurb: tx('灵衢互联柜里的 L2（5808），每台 128 口。一个平面接两台 L2。光模块按 2+2 同时工作、互为备份。公开组网页按 16 台 L2、2 个互联柜画 1024 卡。', 'L2 (5808) in the Lingqu interconnect rack, 128 ports each. One plane attaches two L2 devices. Optical modules use 2+2, both working and backing each other up. The public networking page draws 1024 cards with 16 L2 devices and 2 interconnect racks.') });
+    addBox({ title: tx('平面 1 · L2 B', 'Plane 1 · L2 B'), label: 'L2 B', x: 0.15, y: 4.55, z: 0.85, w: 1.35, h: 0.36, d: 0.5, color: 0x1aa6b8, kind: 'l2',
+      blurb: tx('平面 1 的第二台 L2。刀片端口和 L2 按奇偶口对应，相邻两口成对连接。', 'The second L2 of plane 1. Blade ports and L2 ports pair odd with even, and adjacent ports connect as a pair.') });
+    addBox({ title: tx('其余平面 L2', 'Other-plane L2'), label: 'L2 ×14', x: 1.85, y: 4.55, z: 0.35, w: 1.25, h: 0.32, d: 0.46, color: 0x1aa6b8, kind: 'l2',
+      blurb: tx('1024 卡一共 16 台 L2、8 个平面。这里收成一块，代表平面 2 到平面 8。', '1024 cards use 16 L2 devices and 8 planes. This box collapses planes 2 through 8.') });
+    addLink(sfuX[0], 3.18, 0.02, -1.7, 4.37, 0.78, 'ub', true);
+    addLink(sfuX[0], 3.18, 0.16, -1.7, 4.37, 0.95, 'ub', false);
+    addLink(sfuX[0], 3.18, 0.02, 0.15, 4.37, 0.78, 'ub', false);
+    addLink(sfuX[0], 3.18, 0.16, 0.15, 4.37, 0.95, 'ub', false);
+    addLink(sfuX[0], 3.18, 0.08, 1.85, 4.39, 0.35, 'ub', false);
+    for (let i = 1; i < 4; i++) addLink(sfuX[i], 3.18, 0.08, 1.85, 4.39, 0.35, 'ub', false);
+    addTag(tx('出框 200GB/s', 'Off-rack 200GB/s'), -3.15, 3.85, 0.15);
+
+    addBox({ title: tx('计算柜 B', 'Compute rack B'), label: tx('计算柜 B', 'Compute rack B'), x: 3.45, y: 4.55, z: 2.15, w: 1.2, h: 0.55, d: 0.55, color: C.peer, kind: 'peer',
+      blurb: tx('同一超节点里的另一台计算柜，同样 64 卡。各计算柜都经自己的交换板上到同一组 L2。', 'Another compute rack in the same SuperPoD, also 64 cards. Every compute rack rises through its own switch boards to the same L2 group.') });
+    addLink(-1.7, 4.55, 1.1, 2.85, 4.55, 2.15, 'ub', false);
+    addLink(0.15, 4.55, 1.1, 2.85, 4.55, 2.15, 'ub', true);
+    addLink(1.85, 4.55, 0.58, 2.85, 4.55, 2.15, 'ub', false);
+  } else {
+    addBox({ title: tx('单柜总线面', 'Single-rack bus plane'), label: tx('柜内闭环', 'In-rack only'), x: 0, y: 4.35, z: 0.35, w: 2.4, h: 0.32, d: 0.42, color: 0x1aa6b8, kind: 'l2',
+      blurb: tx('单柜 64 卡时，跨板流量留在柜内 4 块交换板上，不接入灵衢互联柜的 L2。切到 1024 卡视图可以看到出框超平面。', 'A single 64-card rack keeps cross-board traffic on the 4 in-rack switch boards and does not attach L2 in the Lingqu interconnect rack. Switch to the 1024-card view to see the off-rack superplane.') });
+    for (let i = 0; i < 4; i++) addLink(sfuX[i], 3.18, 0.08, 0, 4.19, 0.35, 'ub', i === 1);
   }
 
-  const chipX = [-2.35, -0.8, 0.8, 2.35];
-  const chipLabel = [tx('2 芯', '2 chips'), tx('8 芯', '8 chips'), tx('8 芯', '8 chips'), tx('2 芯', '2 chips')];
-  chipX.forEach((x, i) => {
-    addBox({ title: tx(`互联芯片 ${i + 1}`, `Fabric chip group ${i + 1}`), label: chipLabel[i], x, y: 2.28, z: 0.45, w: 1.15, h: 0.24, d: 0.4, color: C.nvs, kind: 'fabric',
-      blurb: tx('L1 刀片上的互联芯片分成 2、8、8、2 四组。NPU 先接到这些芯片，再上到灵衢互联刀片。', 'The L1-blade fabric chips form four groups of 2, 8, 8, and 2. NPUs attach these chips first, then rise to the Lingqu interconnect blades.') });
-  });
-  for (let i = 0; i < 8; i++) {
-    for (let c = 0; c < 4; c++) addLink(nx[i], 1.9, 1.35, chipX[c], 2.16, 0.45, 'ub', i === 2 && c === 1);
-  }
-  for (let c = 0; c < 4; c++) addLink(0, 1.2, 0.28, chipX[c], 2.16, 0.45, 'ub', false);
+  addTag(tx('参数面 RoCE', 'Param RoCE'), -1.15, 6.38, 0.2);
+  addBox({ title: tx('参数面 Leaf', 'Parameter-plane leaf'), label: 'RoCE Leaf', x: 0, y: 6.05, z: 0.2, w: 1.45, h: 0.34, d: 0.48, color: C.param, kind: 'leaf',
+    blurb: tx('跨超节点的参数面。每柜出 16 或 32 个 800G RoCE 口，对应 8 卡或 16 卡 1825 规格。Leaf 上行不收敛。', 'Parameter plane across SuperPoDs. Each rack leaves through 16 or 32 800G RoCE ports, matching the 8-NIC or 16-NIC 1825 build. Leaf uplinks are non-converged.') });
+  addBox({ title: tx('参数面 Spine', 'Parameter-plane spine'), label: 'Spine', x: 1.70, y: 6.05, z: 0.2, w: 1.30, h: 0.34, d: 0.48, color: C.param, kind: 'spine',
+    blurb: tx('中大规模参数面用 Leaf-Spine，带宽 1:1。同一台 Leaf 到每台 Spine 的链路数相同。形态比对材料写 PoD 集群约 64K。', 'Medium and large parameter planes use Leaf-Spine at 1:1 bandwidth. Each leaf has the same number of links to every spine. The form-factor comparison puts the PoD cluster at about 64K.') });
+  addBox({ title: tx('另一超节点', 'Other SuperPoD'), label: tx('超节点 B', 'SuperPoD B'), x: 3.25, y: 6.05, z: 0.15, w: 1.25, h: 0.34, d: 0.48, color: C.peer, kind: 'peer',
+    blurb: tx('另一个超节点。它和本超节点之间的梯度同步走参数面，不进入对方的灵衢域。', 'Another SuperPoD. Gradient sync between SuperPoDs uses the parameter plane and does not enter the other Lingqu domain.') });
+  addPath([
+    [-2.42, 1.32, 2.48],
+    [-2.78, 5.48, 1.20],
+    [0.0, 5.88, 0.20],
+  ], 'roce', true);
+  addPath([
+    [2.42, 1.32, 2.48],
+    [2.78, 5.48, 1.20],
+    [0.0, 5.88, 0.20],
+  ], 'roce', false);
+  addLink(0.725, 6.05, 0.2, 1.05, 6.05, 0.2, 'roce', true);
+  addLink(2.35, 6.05, 0.2, 2.625, 6.05, 0.15, 'roce', false);
 
-  addBox({ title: tx('IO 侧互联芯片 A', 'IO-side fabric chips A'), label: tx('2 芯', '2 chips'), x: -2.35, y: 1.18, z: 2.18, w: 0.85, h: 0.18, d: 0.28, color: C.nvs, kind: 'fabric', labelDy: -0.22,
-    blurb: tx('计算柜下半部左侧 2 颗互联芯片。CPU 接到这一侧，再进入灵衢 IO 转换刀片。', 'Two fabric chips on the lower-left of the compute rack. CPUs attach this side, then enter the Lingqu IO conversion blades.') });
-  addBox({ title: tx('UB 网卡 A', 'UB NIC A'), label: tx('UB 网卡', 'UB NIC'), x: -0.8, y: 1.18, z: 2.18, w: 0.95, h: 0.18, d: 0.28, color: C.nic, kind: 'nic', labelDy: -0.22,
-    blurb: tx('灵衢 IO 转换刀片 1 上的 UB 网卡。每台刀片 8 个 UB 网卡，图上收成一块。', 'UB NICs on Lingqu IO conversion blade 1. Each blade has 8 UB NICs; the drawing collapses them into one box.') });
-  addBox({ title: tx('UB 网卡 B', 'UB NIC B'), label: tx('UB 网卡', 'UB NIC'), x: 0.8, y: 1.18, z: 2.18, w: 0.95, h: 0.18, d: 0.28, color: C.nic, kind: 'nic', labelDy: -0.22,
-    blurb: tx('灵衢 IO 转换刀片 2 上的 UB 网卡。参数面从这里转成 RoCE 出柜。', 'UB NICs on Lingqu IO conversion blade 2. The parameter plane converts to RoCE here and leaves the rack.') });
-  addBox({ title: tx('IO 侧互联芯片 B', 'IO-side fabric chips B'), label: tx('2 芯', '2 chips'), x: 2.35, y: 1.18, z: 2.18, w: 0.85, h: 0.18, d: 0.28, color: C.nvs, kind: 'fabric', labelDy: -0.22,
-    blurb: tx('计算柜下半部右侧 2 颗互联芯片。CPU 接到这一侧。', 'Two fabric chips on the lower-right of the compute rack. CPUs attach this side.') });
-  addLink(-3.55, 1.54, 1.5, -2.35, 1.18, 2.18, 'ub', false);
-  addLink(-3.55, 1.54, 1.5, -0.8, 1.18, 2.18, 'ub', false);
-  addLink(3.5, 1.54, 1.5, 2.35, 1.18, 2.18, 'ub', false);
-  addLink(3.5, 1.54, 1.5, 0.8, 1.18, 2.18, 'ub', false);
-  addLink(-2.35, 1.18, 2.18, -0.8, 1.18, 2.18, 'ub', false);
-  addLink(2.35, 1.18, 2.18, 0.8, 1.18, 2.18, 'ub', false);
-  addLink(0, 1.2, 0.28, -2.35, 1.18, 2.18, 'ub', false);
-  addLink(0, 1.2, 0.28, 2.35, 1.18, 2.18, 'ub', false);
+  drawA5SidePlanes(api, -3.62, 1.28, 2.42, { x: 3.55, y: 2.55, z: 1.85 });
+}
+
+function drawA5Pc16(api) {
+  const { addBox, addLink, addPath, addTag, addCallout } = api;
+  addTag(tx('卡内', 'On-package'), -4.4, 0.28, 2.7);
+  addTag(tx('节点内', 'In-node'), -4.45, 2.55, 0.2);
+  addTag(tx('超平面', 'Superplane'), -4.4, 5.15, 0.15);
+  draw950Package(api);
+
+  addBox({ title: tx('其余 PC16 节点', 'Other PC16 nodes'), label: tx('其余节点', 'Other nodes'), x: 0, y: 1.05, z: -0.15, w: 6.2, h: 0.14, d: 0.4, color: C.tray, kind: 'tray', labelDy: 0.22,
+    blurb: tx('128 卡超平面由多个 16 卡节点组成。前面展开其中一个节点，后面这块代表其余节点。', 'The 128-card superplane is built from multiple 16-card nodes. The front expands one node; the slab behind stands for the others.') });
+
+  addBox({ title: tx('鲲鹏 950 A', 'Kunpeng 950 A'), label: 'CPU', x: -3.7, y: 1.85, z: 1.35, w: 0.68, h: 0.34, d: 0.46, color: C.cpu, kind: 'cpu',
+    blurb: tx('PC16 单节点 2 颗 CPU、16 颗 950DT，CPU:NPU=1:8。H2D 约 50GB/s，每 NPU 主机内存约 144GB。', 'A PC16 node has 2 CPUs and 16×950DT, CPU:NPU=1:8. H2D is about 50GB/s, and host memory is about 144GB per NPU.') });
+  const rows = [[], []];
+  for (let r = 0; r < 2; r++) {
+    for (let i = 0; i < 8; i++) {
+      const x = -2.55 + i * 0.72;
+      const y = r === 0 ? 2.12 : 1.52;
+      rows[r].push(x);
+      addBox({ title: `NPU ${r * 8 + i}`, label: (i === 0 || i === 7) ? `N${r * 8 + i}` : '', x, y, z: 1.35, w: 0.56, h: 0.3, d: 0.4, color: C.gpu, kind: 'gpu',
+        blurb: tx('PC16 节点内的一颗 950DT。节点内 Mesh，出节点后进入 128 卡超平面。', 'One 950DT in the PC16 node. In-node traffic meshes; off-node traffic enters the 128-card superplane.') });
+    }
+    for (let i = 0; i < 8; i++) {
+      for (let j = i + 1; j < 8; j++) addLink(rows[r][i], r === 0 ? 2.12 : 1.52, 1.55, rows[r][j], r === 0 ? 2.12 : 1.52, 1.55, 'ub', false);
+    }
+  }
+  addBox({ title: tx('鲲鹏 950 B', 'Kunpeng 950 B'), label: 'CPU', x: 3.7, y: 1.85, z: 1.35, w: 0.68, h: 0.34, d: 0.46, color: C.cpu, kind: 'cpu',
+    blurb: tx('同一 PC16 节点上的第二颗鲲鹏 950。', 'The second Kunpeng 950 on the same PC16 node.') });
+  addCallout(0, 0.25, 2.44, rows[1][3], 1.38, 1.35);
+  for (let i = 0; i < 8; i++) {
+    addLink(-3.7, 1.85, 1.35, rows[0][i], 2.12, 1.35, 'ub', i === 0);
+    addLink(3.7, 1.85, 1.35, rows[1][i], 1.52, 1.35, 'ub', false);
+  }
+  addTag(tx('H2D 50GB/s', 'H2D 50GB/s'), -4.4, 1.55, 1.35);
 
   const l1x = [];
   for (let i = 0; i < 4; i++) {
     const x = -2.25 + i * 1.5;
     l1x.push(x);
-    addBox({ title: tx(`灵衢互联刀片 ${i + 1}`, `Lingqu interconnect blade ${i + 1}`), label: `L1-${i + 1}`, x, y: 3.2, z: 0.05, w: 1.15, h: 0.32, d: 0.46, color: C.nvs, kind: 'l1',
-      blurb: tx('计算柜内的 L1。每柜 4 块，每块 32 个接口，合计 128 个 800G 口，分成 8 个平面，每块刀片承担 2 个平面。单柜 64 卡时流量留在柜内 L1。', 'L1 inside the compute rack. Each rack has 4 blades, 32 ports each, 128×800G ports in 8 planes, 2 planes per blade. A single 64-card rack keeps traffic on in-rack L1.') });
-    addLink(chipX[i], 2.4, 0.45, x, 3.04, 0.05, 'ub', i === 1);
+    addBox({ title: tx(`超平面 L1-${i + 1}`, `Superplane L1-${i + 1}`), label: `L1-${i + 1}`, x, y: 3.15, z: 0.1, w: 1.15, h: 0.32, d: 0.46, color: C.nvs, kind: 'l1',
+      blurb: tx('PC16 超平面做到 128 卡，少一层 L2。出框约 400GB/s，高于 1D PoD 的 200GB/s。', 'The PC16 superplane reaches 128 cards and drops the L2 layer. Off-node bandwidth is about 400GB/s, higher than the 1D PoD 200GB/s.') });
   }
+  for (let i = 0; i < 8; i++) {
+    for (let c = 0; c < 4; c++) addLink(rows[0][i], 2.28, 1.35, l1x[c], 2.99, 0.1, 'ub', i === 2 && c === 1);
+  }
+  for (let i = 0; i < 8; i++) {
+    for (let c = 0; c < 4; c++) {
+      addPath([
+        [rows[1][i], 1.38, 1.55],
+        [rows[1][i], 1.22, 1.95],
+        [l1x[c], 2.99, 0.1],
+      ], 'ub', false);
+    }
+  }
+  for (let c = 0; c < 4; c++) addLink(0, 1.12, -0.15, l1x[c], 2.99, 0.1, 'ub', false);
+  addTag(tx('出框 400GB/s', 'Off-node 400GB/s'), 3.15, 3.45, 0.2);
 
-  addBox({ title: tx('灵衢 IO 转换刀片 A', 'Lingqu IO conversion blade A'), label: tx('IO 刀片', 'IO blade'), x: -3.15, y: 1.02, z: 2.62, w: 1.15, h: 0.22, d: 0.3, color: C.nic, kind: 'io', labelDy: -0.26,
-    blurb: tx('每柜 2 台灵衢 IO 转换刀片，把 UB 转成 RoCE。刀片上有 UB 网卡和 16 个光模块。每台 8 个 UB 网卡。', 'Each rack has 2 Lingqu IO conversion blades that convert UB to RoCE. The blade has UB NICs and 16 optical modules. Each blade has 8 UB NICs.') });
-  addBox({ title: tx('灵衢 IO 转换刀片 B', 'Lingqu IO conversion blade B'), label: tx('IO 刀片', 'IO blade'), x: 3.15, y: 1.02, z: 2.62, w: 1.15, h: 0.22, d: 0.3, color: C.nic, kind: 'io', labelDy: -0.26,
-    blurb: tx('第二台 IO 转换刀片。参数面从这里出柜，和总线面的 L1/L2 不是同一张网。', 'The second IO conversion blade. The parameter plane leaves the rack here and is a different fabric from the L1/L2 bus plane.') });
-  addLink(-0.8, 1.18, 2.3, -3.15, 1.13, 2.48, 'ub', false);
-  addLink(0.8, 1.18, 2.3, 3.15, 1.13, 2.48, 'ub', true);
-  addLink(-2.35, 1.18, 2.3, -3.15, 1.13, 2.48, 'ub', false);
-  addLink(2.35, 1.18, 2.3, 3.15, 1.13, 2.48, 'ub', false);
+  addBox({ title: tx('UBG 接入', 'UBG access'), label: 'UBG', x: -2.4, y: 1.18, z: 2.4, w: 1.2, h: 0.22, d: 0.3, color: C.param, kind: 'nic',
+    blurb: tx('PC16 参数面走 UBG，约 50GB/s，高于 PoD 的 25GB/s RoCE，但集群规模更小。', 'The PC16 parameter plane uses UBG at about 50GB/s, higher than the PoD 25GB/s RoCE, with a smaller cluster scale.') });
+  addBox({ title: tx('参数面 TOR', 'Parameter-plane TOR'), label: 'UBG TOR', x: -1.7, y: 4.55, z: 0.55, w: 1.4, h: 0.34, d: 0.46, color: C.param, kind: 'leaf',
+    blurb: tx('PC16 参数面 TOR。形态比对材料写集群约 16K。', 'PC16 parameter-plane TOR. The form-factor comparison puts cluster scale at about 16K.') });
+  addBox({ title: tx('参数面 Spine', 'Parameter-plane spine'), label: 'Spine', x: 0.2, y: 4.55, z: 0.55, w: 1.3, h: 0.34, d: 0.46, color: C.param, kind: 'spine',
+    blurb: tx('PC16 参数面 Spine，两层组网。', 'PC16 parameter-plane spine, a two-layer fabric.') });
+  addBox({ title: tx('另一超节点', 'Other SuperPoD'), label: tx('超节点 B', 'SuperPoD B'), x: 2.0, y: 4.55, z: 0.45, w: 1.3, h: 0.34, d: 0.46, color: C.peer, kind: 'peer',
+    blurb: tx('另一个 PC16 超节点。跨超节点走 UBG 参数面。', 'Another PC16 SuperPoD. Cross-SuperPoD traffic uses the UBG parameter plane.') });
+  addLink(rows[0][3], 2.12, 1.45, -2.4, 1.28, 2.4, 'ub', true);
+  addLink(-2.4, 1.28, 2.4, -1.7, 4.38, 0.55, 'roce', true);
+  addLink(-1.0, 4.55, 0.55, -0.45, 4.55, 0.55, 'roce', true);
+  addLink(0.85, 4.55, 0.55, 1.35, 4.55, 0.45, 'roce', false);
+  addTag(tx('参数面 50GB/s', 'Param 50GB/s'), -3.55, 1.18, 2.55);
 
-  addBox({ title: tx('平面 1 · L2 A', 'Plane 1 · L2 A'), label: 'L2 A', x: -1.7, y: 4.55, z: 0.85, w: 1.35, h: 0.36, d: 0.5, color: 0x1aa6b8, kind: 'l2',
-    blurb: tx('灵衢互联柜里的 L2，每台 128 口。一个平面接两台 L2。同一互联柜里的两台设备组成一个平面。光模块按 2+2 保护。', 'L2 in the Lingqu interconnect rack, 128 ports each. One plane attaches two L2 devices. Two devices in the same interconnect rack form one plane. Optical modules use 2+2 protection.') });
-  addBox({ title: tx('平面 1 · L2 B', 'Plane 1 · L2 B'), label: 'L2 B', x: 0.15, y: 4.55, z: 0.85, w: 1.35, h: 0.36, d: 0.5, color: 0x1aa6b8, kind: 'l2',
-    blurb: tx('平面 1 的第二台 L2。刀片端口和 L2 按奇偶口对应，相邻两口成对连接。', 'The second L2 of plane 1. Blade ports and L2 ports pair odd with even, and adjacent ports connect as a pair.') });
-  addBox({ title: tx('其余平面 L2', 'Other-plane L2'), label: 'L2 ×14', x: 1.85, y: 4.55, z: 0.35, w: 1.25, h: 0.32, d: 0.46, color: 0x1aa6b8, kind: 'l2',
-    blurb: tx('1024 卡一共 16 台 L2、8 个平面。这里收成一块，代表平面 2 到平面 8。', '1024 cards use 16 L2 devices and 8 planes. This box collapses planes 2 through 8.') });
-  addLink(l1x[0], 3.36, 0.05, -1.7, 4.37, 0.85, 'ub', true);
-  addLink(l1x[0], 3.36, 0.05, 0.15, 4.37, 0.85, 'ub', false);
-  addLink(l1x[0], 3.36, 0.05, 1.85, 4.39, 0.35, 'ub', false);
-  for (let i = 1; i < 4; i++) addLink(l1x[i], 3.36, 0.05, 1.85, 4.39, 0.35, 'ub', false);
-
-  addBox({ title: tx('计算柜 B', 'Compute rack B'), label: tx('计算柜 B', 'Compute rack B'), x: 3.45, y: 4.55, z: 2.15, w: 1.2, h: 0.55, d: 0.55, color: C.peer, kind: 'peer',
-    blurb: tx('同一超节点里的另一台计算柜，同样 64 卡。各计算柜都经自己的 L1 上到同一组 L2。', 'Another compute rack in the same SuperPoD, also 64 cards. Every compute rack rises through its own L1 to the same L2 group.') });
-  addLink(-1.7, 4.55, 1.1, 2.85, 4.55, 2.15, 'ub', false);
-  addLink(0.15, 4.55, 1.1, 2.85, 4.55, 2.15, 'ub', true);
-  addLink(1.85, 4.55, 0.58, 2.85, 4.55, 2.15, 'ub', false);
-
-  addBox({ title: tx('参数面 Leaf', 'Parameter-plane leaf'), label: 'RoCE Leaf', x: -1.85, y: 6.05, z: 0.2, w: 1.55, h: 0.34, d: 0.48, color: C.ib, kind: 'leaf',
-    blurb: tx('跨超节点的参数面。每柜出 16 或 32 个 800G RoCE 口，Leaf 上行不收敛。小规模可以只做一层。', 'Parameter plane across SuperPoDs. Each rack leaves through 16 or 32 800G RoCE ports, and leaf uplinks are non-converged. Small deployments can use one layer.') });
-  addBox({ title: tx('参数面 Spine', 'Parameter-plane spine'), label: 'Spine', x: 0.05, y: 6.05, z: 0.2, w: 1.35, h: 0.34, d: 0.48, color: C.ib, kind: 'spine',
-    blurb: tx('中大规模参数面用 Leaf-Spine，带宽 1:1。同一台 Leaf 到每台 Spine 的链路数相同。', 'Medium and large parameter planes use Leaf-Spine at 1:1 bandwidth. Each leaf has the same number of links to every spine.') });
-  addBox({ title: tx('另一超节点', 'Other SuperPoD'), label: tx('超节点 B', 'SuperPoD B'), x: 1.85, y: 6.05, z: 0.15, w: 1.35, h: 0.34, d: 0.48, color: C.peer, kind: 'peer',
-    blurb: tx('另一个超节点。它和本超节点之间的梯度同步走参数面，不进入对方的 1024 卡灵衢域。', 'Another SuperPoD. Gradient sync between SuperPoDs uses the parameter plane and does not enter the other 1024-card Lingqu domain.') });
-  addLink(-3.15, 1.13, 2.62, -1.85, 5.88, 0.2, 'roce', true);
-  addLink(3.15, 1.13, 2.62, -1.85, 5.88, 0.2, 'roce', false);
-  addLink(3.45, 4.55, 2.15, -1.85, 5.88, 0.2, 'roce', false);
-  addLink(-1.85, 6.05, 0.2, 0.05, 6.05, 0.2, 'roce', true);
-  addLink(0.05, 6.05, 0.2, 1.85, 6.05, 0.15, 'roce', false);
-
-  addBox({ title: tx('存储 Spine', 'Storage spine'), label: tx('存储 Spine', 'Storage spine'), x: -4.15, y: 6.52, z: 0.7, w: 1.05, h: 0.22, d: 0.3, color: C.ib, kind: 'spine',
-    blurb: tx('存储面 Leaf 再上到存储区 Spine。', 'Storage-plane leaves rise to the storage-zone spine.') });
-  addBox({ title: tx('存储 Leaf A', 'Storage leaf A'), label: tx('存储 A', 'Storage A'), x: -4.15, y: 6.16, z: 0.7, w: 0.92, h: 0.22, d: 0.3, color: C.ib, kind: 'eth',
-    blurb: tx('每个计算节点的 2×200GE 分别接到两台存储 Leaf，Leaf 再上到 Spine，上下行 1:1。', 'Each compute node’s 2×200GE attaches to two storage leaves, then the leaves rise to the spine at 1:1 up and down.') });
-  addBox({ title: tx('存储 Leaf B', 'Storage leaf B'), label: tx('存储 B', 'Storage B'), x: -4.15, y: 5.84, z: 0.7, w: 0.92, h: 0.22, d: 0.3, color: C.ib, kind: 'eth',
-    blurb: tx('存储面的第二台 Leaf。计算节点的另一个 200GE 口接到这里。', 'The second storage-plane leaf. The compute node’s other 200GE port attaches here.') });
-  addBox({ title: tx('业务汇聚', 'Service aggregation'), label: tx('汇聚', 'Agg'), x: -4.15, y: 5.5, z: 0.7, w: 0.92, h: 0.22, d: 0.3, color: C.eth, kind: 'eth',
-    blurb: tx('业务面两台接入交换机再上到汇聚交换机。', 'The two service-plane access switches rise to the aggregation switch.') });
-  addBox({ title: tx('业务接入 A', 'Service access A'), label: tx('业务 A', 'Service A'), x: -4.15, y: 5.18, z: 0.7, w: 0.92, h: 0.22, d: 0.3, color: C.eth, kind: 'eth',
-    blurb: tx('业务面含带内管理。默认每节点 2×25GE，分别接到两台接入交换机，再汇聚。', 'The service plane includes in-band management. The default is 2×25GE per node, one port to each of two access switches, then aggregation.') });
-  addBox({ title: tx('业务接入 B', 'Service access B'), label: tx('业务 B', 'Service B'), x: -4.15, y: 4.86, z: 0.7, w: 0.92, h: 0.22, d: 0.3, color: C.eth, kind: 'eth',
-    blurb: tx('业务面的第二台接入交换机。', 'The second service-plane access switch.') });
-  addBox({ title: tx('带外管理', 'Out-of-band management'), label: tx('带外', 'OOB'), x: -4.15, y: 4.52, z: 0.7, w: 0.92, h: 0.22, d: 0.3, color: C.eth, kind: 'eth',
-    blurb: tx('带外管理面走 GE 交换机，承载设备管理流量。', 'The out-of-band plane uses a GE switch and carries device-management traffic.') });
-  addLink(-3.55, 1.9, 1.35, -4.15, 6.05, 0.7, 'eth', false);
-  addLink(-3.55, 1.9, 1.35, -4.15, 5.73, 0.7, 'eth', false);
-  addLink(-4.15, 6.16, 0.7, -4.15, 6.41, 0.7, 'eth', false);
-  addLink(-4.15, 5.84, 0.7, -4.15, 6.41, 0.7, 'eth', false);
-  addLink(-3.55, 1.9, 1.35, -4.15, 5.07, 0.7, 'eth', false);
-  addLink(-3.55, 1.9, 1.35, -4.15, 4.75, 0.7, 'eth', false);
-  addLink(-4.15, 5.18, 0.7, -4.15, 5.39, 0.7, 'eth', false);
-  addLink(-4.15, 4.86, 0.7, -4.15, 5.39, 0.7, 'eth', false);
-  addLink(-3.55, 1.9, 1.35, -4.15, 4.41, 0.7, 'eth', false);
+  addBox({ title: 'SDI / DCN', label: 'DCN', x: 2.5, y: 1.18, z: 2.4, w: 1.05, h: 0.22, d: 0.3, color: C.eth, kind: 'eth',
+    blurb: tx('DCN 网卡约 2×200Gbps，走存储和业务，不进入超平面。', 'The DCN NIC is about 2×200Gbps for storage and service traffic, and does not enter the superplane.') });
+  addLink(-3.7, 1.7, 1.5, 2.5, 1.28, 2.4, 'eth', false);
+  drawA5SidePlanes(api, 2.5, 1.28, 2.4, { x: 3.7, y: 1.85, z: 1.35 }, 'pc16');
 }
 
 function drawGb300({ addBox, addLink, addTag }) {
@@ -498,7 +622,7 @@ function drawGb300({ addBox, addLink, addTag }) {
     { title: 'Grace A', label: 'Grace', x: -3.15, kind: 'cpu', color: C.cpu, blurb: tx('第一颗 GB300 超级芯片上的 Grace。CPU 0 用 C2C 连 GPU 0 和 GPU 1。', 'Grace on the first GB300 superchip. CPU 0 uses C2C to GPU 0 and GPU 1.') },
     { title: 'B300 A0', label: 'B300', x: -1.9, kind: 'gpu', color: C.gpu, blurb: tx('B300，单卡 288GB。托盘 4 卡合计 1152GB。机柜内 18 条 NVLink 5，双向 1.8 TB/s。', 'B300, 288GB per card. Four cards in a tray total 1152GB. In-rack it has 18 NVLink 5 links, 1.8 TB/s bidirectional.') },
     { title: 'B300 A1', label: 'B300', x: -0.7, kind: 'gpu', color: C.gpu, blurb: tx('同一颗超级芯片上的第二颗 B300。', 'The second B300 on the same superchip.') },
-    { title: 'Grace B', label: 'Grace', x: 0.7, kind: 'cpu', color: C.cpu, blurb: tx('第二颗超级芯片的 Grace。两颗 CPU 之间是 CLink，整个托盘是一个操作系统。', 'Grace on the second superchip. The two CPUs use CLink, and the whole tray is one operating system.') },
+    { title: 'Grace B', label: 'Grace', x: 0.7, kind: 'cpu', color: C.cpu, blurb: tx('第二颗超级芯片的 Grace。两颗超级芯片之间走 NVLink-C2C，整个托盘是一个操作系统。', 'Grace on the second superchip. The two superchips use NVLink-C2C, and the whole tray is one operating system.') },
     { title: 'B300 B0', label: 'B300', x: 1.9, kind: 'gpu', color: C.gpu, blurb: tx('第二颗超级芯片的 B300。柜间计算由对应的 ConnectX-8 进入 Quantum-X800。', 'B300 on the second superchip. Inter-rack compute leaves through the matching ConnectX-8 onto Quantum-X800.') },
     { title: 'B300 B1', label: 'B300', x: 3.15, kind: 'gpu', color: C.gpu, blurb: tx('托盘内第四颗 B300。四颗 GPU 一起进入同一个 72 卡 NVLink 域。', 'The fourth B300 in the tray. All four GPUs enter the same 72-GPU NVLink domain.') },
   ];
@@ -588,13 +712,15 @@ function makeApi(root, links, materials) {
     if (spec.label) labels.push({ text: spec.label, pos: new THREE.Vector3(spec.x, spec.y + (spec.labelDy ?? spec.h / 2 + 0.16), spec.z + (spec.labelDz ?? 0)), kind: spec.kind });
     return mesh;
   }
-  function addLink(ax, ay, az, bx, by, bz, kind, flow) {
-    const a = new THREE.Vector3(ax, ay, az);
-    const b = new THREE.Vector3(bx, by, bz);
+  function addPath(coords, kind, flow) {
+    const points = coords.map((p) => new THREE.Vector3(p[0], p[1], p[2]));
     const mat = new THREE.LineBasicMaterial({ color: linkColor(kind), transparent: true, opacity: kind === 'nvlink' || kind === 'ub' ? 0.62 : 0.92 });
     materials.push(mat);
-    root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), mat));
-    links.push({ a, b, kind, flow: !!flow });
+    root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), mat));
+    links.push({ a: points[0], b: points[points.length - 1], points, kind, flow: !!flow });
+  }
+  function addLink(ax, ay, az, bx, by, bz, kind, flow) {
+    addPath([[ax, ay, az], [bx, by, bz]], kind, flow);
   }
   function addTrace(ax, ay, az, bx, by, bz, kind) {
     const a = new THREE.Vector3(ax, ay, az);
@@ -623,7 +749,7 @@ function makeApi(root, links, materials) {
   function addTag(text, x, y, z) {
     labels.push({ text, pos: new THREE.Vector3(x, y, z), kind: 'band' });
   }
-  return { addBox, addLink, addTag, addTrace, addCallout, labels };
+  return { addBox, addLink, addPath, addTag, addTrace, addCallout, labels };
 }
 
 export function systemList() {
@@ -635,13 +761,19 @@ export function systemList() {
   }));
 }
 
-export function buildSystem(id) {
+export function buildSystem(id, opts = {}) {
   const sys = SYSTEMS[id] || SYSTEMS['hgx-h100'];
   const root = new THREE.Group();
   const links = [];
   const materials = [];
   const api = makeApi(root, links, materials);
-  sys.draw(api);
+  sys.draw(api, opts);
+  const scale = String(opts.scale || '1024') === '64' ? 64 : 1024;
+  const tagline = id === 'a5-950'
+    ? (scale === 64
+      ? tx('单柜 64 NPU · 柜内交换板闭环', 'Single rack · 64 NPU · in-rack switch boards')
+      : tx('1024 NPU · 柜内交换板 · 柜间 L2', '1024 NPU · in-rack switch boards · L2 between racks'))
+    : loc(sys.tagline);
   return {
     id,
     root,
@@ -650,9 +782,10 @@ export function buildSystem(id) {
     materials,
     name: loc(sys.name),
     short: loc(sys.short),
-    tagline: loc(sys.tagline),
+    tagline,
     summary: loc(sys.summary),
     sources: loc(sys.sources),
     notes: loc(sys.notes),
+    scale: id === 'a5-950' ? String(scale) : '',
   };
 }

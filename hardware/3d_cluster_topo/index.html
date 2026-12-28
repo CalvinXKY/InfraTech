@@ -14,7 +14,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=36">
+  <link rel="stylesheet" href="style.css?v=52">
   <script type="importmap">{"imports":{"three":"./vendor/build/three.module.js","three/addons/":"./vendor/examples/jsm/"}}</script>
 </head>
 <body>
@@ -46,10 +46,10 @@
     </div>
     <footer>
       <button id="play" type="button" aria-label="暂停链路动画">暂停</button>
-      <p class="legend"><span><i class="pkg"></i><b data-i18n="pkg">卡内走线</b></span><span><i class="lead"></i><b data-i18n="lead">展开指示</b></span><span><i class="nv"></i><b data-i18n="nvlink">NVLink</b></span><span><i class="c2c"></i><b data-i18n="c2c">C2C / D2D</b></span><span><i class="ub"></i><b data-i18n="ub">灵衢</b></span><span><i class="ib"></i><b data-i18n="ib">IB / RoCE 计算</b></span><span><i class="eth"></i><b data-i18n="eth">以太网</b></span><span><i class="pcie"></i><b data-i18n="pcie">PCIe</b></span></p>
+      <p class="legend"><span><i class="pkg"></i><b data-i18n="pkg">卡内走线</b></span><span><i class="lead"></i><b data-i18n="lead">展开指示</b></span><span><i class="bend"></i><b data-i18n="bend">折线拐角（绕行连通）</b></span><span><i class="nv"></i><b data-i18n="nvlink">NVLink</b></span><span><i class="c2c"></i><b data-i18n="c2c">C2C / D2D</b></span><span><i class="ub"></i><b data-i18n="ub">灵衢</b></span><span><i class="ib"></i><b data-i18n="ib">IB / RoCE 计算</b></span><span><i class="eth"></i><b data-i18n="eth">以太网</b></span><span><i class="pcie"></i><b data-i18n="pcie">PCIe</b></span></p>
       <div class="pick">
-        <label><span class="tab"><strong></strong><em></em></span><select class="arch" aria-label="左侧拓扑"></select></label>
-        <label><span class="tab"><strong></strong><em></em></span><select class="arch" aria-label="右侧拓扑"></select></label>
+        <label><span class="tab"><strong></strong><em></em></span><select class="arch" aria-label="左侧拓扑"></select><select class="a5-scale" hidden aria-label="左侧 A5 规模"><option value="64">单柜 64</option><option value="1024">超节点 1024</option></select></label>
+        <label><span class="tab"><strong></strong><em></em></span><select class="arch" aria-label="右侧拓扑"></select><select class="a5-scale" hidden aria-label="右侧 A5 规模"><option value="64">单柜 64</option><option value="1024">超节点 1024</option></select></label>
       </div>
     </footer>
   </main>
@@ -57,6 +57,6 @@
     <div class="dialog-top"><h2>构图依据</h2><button id="close-sources" type="button" aria-label="关闭">×</button></div>
     <div id="source-content"></div>
   </dialog>
-  <script type="module" src="app.js?v=36"></script>
+  <script type="module" src="app.js?v=52"></script>
 </body>
 </html>
