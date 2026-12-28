@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { buildSystem, systemList } from './systems.js?v=36';
-import { getLang, setLang, t } from './i18n.js?v=36';
+import { buildSystem, systemList } from './systems.js?v=52';
+import { getLang, setLang, t } from './i18n.js?v=52';
 
 let list = systemList();
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -36,15 +36,15 @@ function makeView(canvas, overlay, initialId) {
   controls.maxDistance = 24;
   controls.minDistance = 3.2;
   controls.update();
-  const view = { canvas, overlay, renderer, scene, camera, controls, grid, model: null, labels: [], picked: null };
-  mount(view, initialId);
+  const view = { canvas, overlay, renderer, scene, camera, controls, grid, model: null, labels: [], picked: null, scale: '1024' };
+  mount(view, initialId, { scale: '1024' });
   controls.addEventListener('start', () => { view.picked = null; });
   controls.addEventListener('change', () => syncFrom(view));
   canvas.addEventListener('pointerdown', (event) => pick(view, event));
   return view;
 }
 
-function mount(view, id) {
+function mount(view, id, opts = {}) {
   if (view.model) {
     view.scene.remove(view.model.root);
     view.model.materials.forEach((m) => m.dispose());
@@ -56,7 +56,8 @@ function mount(view, id) {
       particle.material.dispose();
     }
   }
-  const model = buildSystem(id);
+  const model = buildSystem(id, { scale: opts.scale || view.scale || '1024' });
+  view.scale = model.scale || view.scale || '1024';
   view.scene.add(model.root);
   view.model = model;
   view.labels = model.labels.map((label) => {
@@ -190,6 +191,11 @@ function applyChrome() {
   const selects = document.querySelectorAll('.arch');
   selects[0].setAttribute('aria-label', t('leftTopo'));
   selects[1].setAttribute('aria-label', t('rightTopo'));
+  document.querySelectorAll('.a5-scale').forEach((select, index) => {
+    select.setAttribute('aria-label', `${index === 0 ? t('leftTopo') : t('rightTopo')} · ${t('a5Scale')}`);
+    select.options[0].textContent = t('a5Scale64');
+    select.options[1].textContent = t('a5Scale1024');
+  });
   document.querySelector('#source-dialog h2').textContent = t('sourceTitle');
   $('#close-sources').setAttribute('aria-label', t('close'));
 }
@@ -200,6 +206,10 @@ function refreshViewChrome(view, select) {
   const tab = select.parentElement.querySelector('.tab');
   tab.querySelector('strong').textContent = view.model.name;
   tab.querySelector('em').textContent = view.model.tagline;
+  const scaleSelect = select.parentElement.querySelector('.a5-scale');
+  const showScale = view.model.id === 'a5-950';
+  scaleSelect.hidden = !showScale;
+  if (showScale) scaleSelect.value = view.scale || '1024';
   view.canvas.parentElement.querySelector('.chip').hidden = true;
   showCap(view);
 }
@@ -209,10 +219,31 @@ function switchLanguage() {
   list = systemList();
   applyChrome();
   for (const [index, view] of views.entries()) {
-    mount(view, view.model.id);
+    mount(view, view.model.id, { scale: view.scale });
     refreshViewChrome(view, document.querySelectorAll('.arch')[index]);
   }
   fillSources();
+}
+
+function pointOnLink(link, u) {
+  const points = link.points && link.points.length > 1 ? link.points : [link.a, link.b];
+  if (points.length === 2) return points[0].clone().lerp(points[1], u);
+  const lengths = [];
+  let total = 0;
+  for (let i = 1; i < points.length; i++) {
+    const len = points[i - 1].distanceTo(points[i]);
+    lengths.push(len);
+    total += len;
+  }
+  let dist = u * total;
+  for (let i = 0; i < lengths.length; i++) {
+    if (dist <= lengths[i] || i === lengths.length - 1) {
+      const local = lengths[i] < 1e-6 ? 0 : Math.min(1, dist / lengths[i]);
+      return points[i].clone().lerp(points[i + 1], local);
+    }
+    dist -= lengths[i];
+  }
+  return points[points.length - 1].clone();
 }
 
 function frame(now) {
@@ -222,7 +253,7 @@ function frame(now) {
       for (const particle of view.particles || []) {
         const { link, phase } = particle.userData;
         const u = (t * 0.22 + phase) % 1;
-        particle.position.lerpVectors(link.a, link.b, u);
+        particle.position.copy(pointOnLink(link, u));
       }
       view.controls.update();
     }
@@ -262,7 +293,14 @@ views.push(makeView($('#c1'), $('#o1'), 'dgx-h200'));
 for (const [index, view] of views.entries()) {
   const select = document.querySelectorAll('.arch')[index];
   select.onchange = () => {
-    mount(view, select.value);
+    mount(view, select.value, { scale: view.scale });
+    refreshViewChrome(view, select);
+    fillSources();
+  };
+  const scaleSelect = select.parentElement.querySelector('.a5-scale');
+  scaleSelect.onchange = () => {
+    view.scale = scaleSelect.value;
+    mount(view, 'a5-950', { scale: view.scale });
     refreshViewChrome(view, select);
     fillSources();
   };

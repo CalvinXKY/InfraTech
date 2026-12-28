@@ -119,6 +119,7 @@ footer {
 .legend b { font-weight: 400; }
 .pkg { height: 6px; background: linear-gradient(90deg, #d6e86a, #f2b6c6); }
 .lead { height: 0; border-top: 2px dashed #c5d0c0; background: none; }
+.bend { width: 12px; height: 8px; background: none; border-left: 2px solid #ff8a2a; border-bottom: 2px solid #ff8a2a; }
 .nv { background: #76b900; }
 .c2c { background: #d6e86a; }
 .ub { background: #3ad0d8; }
@@ -126,7 +127,8 @@ footer {
 .eth { background: #c4a0ff; }
 .pcie { background: #b7c0c8; }
 .pick { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.pick label { display: flex; justify-content: flex-end; align-items: center; gap: 10px; min-width: 0; }
+.pick label { display: flex; justify-content: flex-end; align-items: center; gap: 8px; min-width: 0; }
+.a5-scale { max-width: 118px; }
 .tab { display: grid; justify-items: end; min-width: 0; }
 .tab strong { font-size: 14px; font-weight: 650; }
 .tab em { color: var(--muted); font-style: normal; font-size: 12px; }
