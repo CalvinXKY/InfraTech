@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getLang, tx } from './i18n.js?v=52';
+import { getLang, tx } from './i18n.js?v=55';
 
 function loc(value) {
   if (Array.isArray(value)) return value.map(loc);

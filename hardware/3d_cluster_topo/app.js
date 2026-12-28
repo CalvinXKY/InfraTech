@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { buildSystem, systemList } from './systems.js?v=52';
-import { getLang, setLang, t } from './i18n.js?v=52';
+import { buildSystem, systemList } from './systems.js?v=55';
+import { getLang, setLang, t } from './i18n.js?v=55';
 
 let list = systemList();
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
