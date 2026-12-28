@@ -35,7 +35,19 @@ header {
   background: #000;
   border-bottom: 2px solid var(--green);
 }
-.brand { color: var(--green); font-weight: 700; letter-spacing: 0.08em; font-size: 13px; }
+.brand {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  color: var(--green);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+}
+.brand:hover { border-color: var(--green); color: #9be03a; }
+.brand svg { width: 18px; height: 18px; fill: currentColor; }
 h1 { margin: 0; font-size: 18px; font-weight: 560; }
 .actions { display: flex; justify-content: flex-end; gap: 8px; align-items: center; }
 main { height: calc(100dvh - 58px); display: flex; flex-direction: column; min-height: 0; }
@@ -104,6 +116,7 @@ footer {
 }
 .legend { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 0; color: var(--muted); font-size: 12px; }
 .legend i { width: 18px; height: 3px; display: inline-block; margin-right: 6px; vertical-align: middle; }
+.legend b { font-weight: 400; }
 .pkg { height: 6px; background: linear-gradient(90deg, #d6e86a, #f2b6c6); }
 .lead { height: 0; border-top: 2px dashed #c5d0c0; background: none; }
 .nv { background: #76b900; }

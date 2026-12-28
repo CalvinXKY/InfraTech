@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { buildSystem, systemList } from './systems.js?v=33';
+import { buildSystem, systemList } from './systems.js?v=36';
+import { getLang, setLang, t } from './i18n.js?v=36';
 
-const list = systemList();
+let list = systemList();
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const state = { playing: !reduced, syncing: false, focusing: false };
 const views = [];
@@ -163,7 +164,55 @@ function fillSources() {
     const notes = m.notes.map((note) => `<p>${note}</p>`).join('');
     return `<h3>${m.name}</h3><p>${m.summary}</p>${links}${notes}`;
   }).join('');
-  $('#source-content').innerHTML = `<p>盒子按公开的系统资料绘制。芯片基板上的短条是卡内走线，用来说明 GPU/NPU 内部结构；虚线只表示把其中一颗卡展开。节点内和机器之间才用网络连线。重复的交换机和计算节点用一块盒子表示，不是把机柜里的每根线都画出来。</p>${html}`;
+  $('#source-content').innerHTML = `<p>${t('sourceIntro')}</p>${html}`;
+}
+
+function applyChrome() {
+  document.documentElement.lang = getLang() === 'en' ? 'en' : 'zh-CN';
+  document.title = t('title');
+  document.querySelector('meta[name="description"]').setAttribute('content', t('description'));
+  const brand = document.querySelector('.brand');
+  brand.title = t('github');
+  brand.setAttribute('aria-label', t('github'));
+  document.querySelector('h1').textContent = t('title');
+  $('#home').textContent = t('overview');
+  $('#sources').textContent = t('sources');
+  $('#lang').textContent = t('langSwitch');
+  $('#lang').setAttribute('aria-label', t('langAria'));
+  document.querySelectorAll('.chip button').forEach((button) => {
+    button.setAttribute('aria-label', t('closeChip'));
+  });
+  $('#play').textContent = state.playing ? t('pause') : t('play');
+  $('#play').setAttribute('aria-label', state.playing ? t('pauseAria') : t('playAria'));
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  const selects = document.querySelectorAll('.arch');
+  selects[0].setAttribute('aria-label', t('leftTopo'));
+  selects[1].setAttribute('aria-label', t('rightTopo'));
+  document.querySelector('#source-dialog h2').textContent = t('sourceTitle');
+  $('#close-sources').setAttribute('aria-label', t('close'));
+}
+
+function refreshViewChrome(view, select) {
+  select.innerHTML = list.map((item) => `<option value="${item.id}">${item.short}</option>`).join('');
+  select.value = view.model.id;
+  const tab = select.parentElement.querySelector('.tab');
+  tab.querySelector('strong').textContent = view.model.name;
+  tab.querySelector('em').textContent = view.model.tagline;
+  view.canvas.parentElement.querySelector('.chip').hidden = true;
+  showCap(view);
+}
+
+function switchLanguage() {
+  setLang(getLang() === 'en' ? 'zh' : 'en');
+  list = systemList();
+  applyChrome();
+  for (const [index, view] of views.entries()) {
+    mount(view, view.model.id);
+    refreshViewChrome(view, document.querySelectorAll('.arch')[index]);
+  }
+  fillSources();
 }
 
 function frame(now) {
@@ -207,25 +256,17 @@ function overview() {
   requestAnimationFrame(step);
 }
 
+applyChrome();
 views.push(makeView($('#c0'), $('#o0'), 'a5-950'));
 views.push(makeView($('#c1'), $('#o1'), 'dgx-h200'));
 for (const [index, view] of views.entries()) {
   const select = document.querySelectorAll('.arch')[index];
-  select.innerHTML = list.map((item) => `<option value="${item.id}">${item.short}</option>`).join('');
-  select.value = view.model.id;
   select.onchange = () => {
     mount(view, select.value);
-    const tab = select.parentElement.querySelector('.tab');
-    tab.querySelector('strong').textContent = view.model.name;
-    tab.querySelector('em').textContent = view.model.tagline;
-    view.canvas.parentElement.querySelector('.chip').hidden = true;
-    showCap(view);
+    refreshViewChrome(view, select);
     fillSources();
   };
-  const tab = select.parentElement.querySelector('.tab');
-  tab.querySelector('strong').textContent = view.model.name;
-  tab.querySelector('em').textContent = view.model.tagline;
-  showCap(view);
+  refreshViewChrome(view, select);
 }
 applyTheme();
 fillSources();
@@ -234,11 +275,12 @@ addEventListener('resize', resize);
 $('#home').onclick = overview;
 $('#play').onclick = () => {
   state.playing = !state.playing;
-  $('#play').textContent = state.playing ? '暂停' : '流动';
-  $('#play').setAttribute('aria-label', state.playing ? '暂停链路动画' : '播放链路动画');
+  $('#play').textContent = state.playing ? t('pause') : t('play');
+  $('#play').setAttribute('aria-label', state.playing ? t('pauseAria') : t('playAria'));
 };
 $('#sources').onclick = () => $('#source-dialog').showModal();
 $('#close-sources').onclick = () => $('#source-dialog').close();
+$('#lang').onclick = switchLanguage;
 document.querySelectorAll('.chip button').forEach((button) => {
   button.onclick = () => { button.parentElement.hidden = true; };
 });
