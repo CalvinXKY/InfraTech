@@ -3,11 +3,11 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {facts,compute} from './facts.js';
 import {sourceHTML} from './sources.js';
-import {MODELS, getModel, DEFAULTS} from './models/catalog.js?v=16';
+import {MODELS, getModel, DEFAULTS} from './models/catalog.js?v=17';
 import {buildArchitecture} from './spatial-build.js?v=4';
-import {attentionSpec,accessCell,positionalValue,toyLogits,softmax} from './presentation.mjs';
-import {chapters,duration as storyDuration,storyPosition,StoryClock,setComparison} from './story.mjs?v=2';
-import {buildCameraPaths,sampleCameraPath} from './camera-path.mjs?v=2';
+import {attentionSpec,accessCell,rankedGroups,positionalValue,toyLogits,softmax} from './presentation.mjs?v=2';
+import {chapters,duration as storyDuration,storyPosition,StoryClock,setComparison} from './story.mjs?v=3';
+import {buildCameraPaths,sampleCameraPath} from './camera-path.mjs?v=3';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const state={era:0,time:0,playing:!matchMedia('(prefers-reduced-motion: reduce)').matches,pace:1,n:4096,ready:false,selected:null};
 const motionAllowed=!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -128,7 +128,10 @@ function bindPickers(){
  });
 }
 function makeInterior(v,n){const g=new THREE.Group();g.position.set(n.x,n.y,.5);v.world.add(g);const d={n,g,zoom:0,opacity:1,kind:n.part,objects:[],base:[],h:3.2};const col=v.accent;
- if(['attention','cross'].includes(n.part)){
+ if(n.kimiDetail){
+  const count={kda:64,mla:256,dsa:256,scores:16,router:v.facts.routedExperts};
+  d.kimi=instances(g,count[n.kimiDetail]);d.objects.push(d.kimi);
+ }else if(['attention','cross'].includes(n.part)){
   d.cells=instances(g,256);d.heads=instances(g,v.modern?64:8);for(let i=0;i<(v.modern?64:8);i++){const cols=8,xx=(i%cols-3.5)*.34,yy=1.7+Math.floor(i/cols)*.14;instance(d.heads,i,[xx,yy,.25],[.22,.085,.32],col)}finish(d.heads);
   d.objects.push(d.cells,d.heads);
   if(v.modern){d.globalKV=instances(g,1);d.localKV=instances(g,16);d.indexHeads=instances(g,32);d.topSelection=instances(g,1);d.objects.push(d.globalKV,d.localKV,d.indexHeads,d.topSelection);d.kvAnnotation=annotate(v,d,'',[2.03,.9,0]);d.localAnnotation=annotate(v,d,v.facts.localLabel||'128 local',[2.04,-1.4,0]);d.indexAnnotation=annotate(v,d,'32 index heads',[0,-2.62,0]);lines(g,[[1.85,.7,.2],[1.85,.4,.2],[1.5,.4,.2]],col,.35);}
@@ -160,13 +163,16 @@ lines(g,[[-1.5,-1.55,.1],[-1.5,2.7,.1]],col,.25);lines(g,[[1.5,-1.55,.1],[1.5,2.
   d.generic=instances(g,12);for(let i=0;i<12;i++)instance(d.generic,i,[(i%4-1.5)*.55,(Math.floor(i/4)-1)*.6,.2],[.35,.3,.3],col);finish(d.generic);d.objects.push(d.generic);
  }
  d.shell=[];v.root.traverse(o=>{if(o.userData.component_id===n.id)o.traverse(m=>{if(m.isMesh)d.shell.push(m)})});const shortNames={vision_encoder:'Vision',vision_embedding:'Projector',text_embedding:'Text',residual_input:v.model?.id==='deepseek'||v.model?.id==='deepseek-v4'?'mHC':'Residual',hidden_states:n.label.replaceAll('\n',' ')||'Hidden',hca_kv:'HCA KV 128×',csa_kv:'CSA KV 4×',local_window:n.label.replaceAll('\n',' ').replace(/^Local\s+/, '')||'SWA',global_kv:n.label.replaceAll('\n',' ')||'Global KV',engram:n.label.replaceAll('\n',' ')||'Memory',ngram:'N-gram',mtp:'MTP',attnres:'AttnRes',latent_router:'Latent router'};const title=shortNames[n.id]??(n.id==='encoder_attention'?'Self-attention':n.id==='decoder_attention'?'Masked attention':n.id==='decoder_cross'?'Cross-attention':n.part==='ffn'&&!v.modern?'Feed-forward':n.label.replaceAll('\n',' '));d.label=addLabel(v,title,[n.x,n.y,1.65],'component',()=>focus(v,n));d.metric=addLabel(v,'',[n.x,n.y+2.6,2.7],'metric '+(v.modern?'modern':'original'));d.metric.opacity=0;d.label.node=n;d.label.el.dataset.component=n.id;d.metric.el.dataset.component=n.id;if(n.kind==='box'){const guide=document.createElementNS(guideSVG.namespaceURI,'path');guideSVG.append(guide);d.label.guide=guide;d.label.el.classList.add('callout');const ink='#'+(d.shell[0]?.material.color.getHexString()??n.color);d.label.el.style.setProperty('--component-colour',ink);guide.style.stroke=ink;d.label.el.onpointerenter=()=>guide.classList.add('active');d.label.el.onpointerleave=()=>guide.classList.remove('active');}d.metric.owner=d;if(!title)d.label.el.hidden=true;return d;}
-function componentFor(v,n){if(!v.modern&&n.branch==='decoder'&&n.part==='cross')return v.data.nodes.find(q=>q.id==='decoder_cross');return v.data.nodes.find(q=>q.part===n.part&&(q.branch===n.branch||!n.branch)&&q.kind==='box')||v.data.nodes.find(q=>q.part===n.part)}
+function componentFor(v,n){
+ const peer = n.compareRole && v.model.roles?.[n.compareRole];
+ if(peer) return v.data.nodes.find(q=>q.id===peer);
+ if(!v.modern&&n.branch==='decoder'&&n.part==='cross')return v.data.nodes.find(q=>q.id==='decoder_cross');return v.data.nodes.find(q=>q.part===n.part&&(q.branch===n.branch||!n.branch)&&q.kind==='box')||v.data.nodes.find(q=>q.part===n.part)}
 function moveToComponents(nodes,side,animate=true){
  state.era=side;syncViewport();const n=nodes[side];state.selected=n?{side,id:n.id}:null;
  views.forEach((v,i)=>{v.selected=nodes[i]||null;v.zoomPoint=null;v.missing=null;});
  const aspect=(single()?width:width/2)/height,overview=Math.max(27.5,11/(Math.tan(Math.PI/10)*aspect));
- const targets=views.map(v=>{const q=v.selected,modernAttention=v.modern&&q?.part==='attention';return q?new THREE.Vector3(q.x+(modernAttention?.65:0),q.y+(story.active?(modernAttention?.4:.15):.7),1.5):new THREE.Vector3(0,8,0)});
- const offsets=views.map(v=>{if(!v.selected)return new THREE.Vector3(overview*.62,overview*.31,overview);const modernAttention=v.modern&&v.selected.part==='attention',span=modernAttention?2.5:1.85,d=Math.max(story.active?(modernAttention?12.4:10.6):8.2,span/(Math.tan(Math.PI/10)*aspect));return new THREE.Vector3(d*.12,d*.09,d);});
+ const targets=views.map(v=>{const q=v.selected,modernAttention=v.modern&&q?.part==='attention'&&!q.kimiDetail;return q?new THREE.Vector3(q.x+(modernAttention?.65:0),q.y+(story.active?(modernAttention?.4:.15):.7),1.5):new THREE.Vector3(0,8,0)});
+ const offsets=views.map(v=>{if(!v.selected)return new THREE.Vector3(overview*.62,overview*.31,overview);const modernAttention=v.modern&&v.selected.part==='attention'&&!v.selected.kimiDetail,span=modernAttention?2.5:1.85,d=Math.max(story.active?(modernAttention?12.4:10.6):8.2,span/(Math.tan(Math.PI/10)*aspect));return new THREE.Vector3(d*.12,d*.09,d);});
  cameraTo(targets,offsets,animate);
  if(n)$('#selection-name').textContent=(n.branch?n.branch[0].toUpperCase()+n.branch.slice(1)+' · ':'')+n.label.replaceAll('\n',' ');$('#selection').hidden=!n;
 }
@@ -176,12 +182,53 @@ function smooth(a,b,x){x=THREE.MathUtils.clamp((x-a)/(b-a),0,1);return x*x*(3-2*
 function pointOn(path,t){const x=(((t%1)+1)%1)*(path.length-1),i=Math.min(path.length-2,Math.floor(x)),q=x-i;return path[i].map((n,k)=>n+(path[i+1][k]-n)*q)}
 function particle(v,i,pos,col,size){dummy.position.set(...pos);dummy.rotation.set(0,i*.52,0);dummy.scale.setScalar(size);dummy.updateMatrix();v.flow.setMatrixAt(i,dummy.matrix);v.flow.setColorAt(i,color.setHex(col))}
 function flow(v){let i=0;const grouping=Math.round(3+Math.log2(state.n/256)/2);for(const [ei,e] of v.data.edges.entries()){if(e.role==='position')continue;const col=e.role==='draft'?palette.blue:e.role==='residual'?0xf4cf8b:e.role==='conditional'?palette.purple:v.accent;for(let j=0;j<grouping;j++)particle(v,i++,pointOn(e.spatial_path,(state.time*.20+j/grouping+ei*.11)%1),col,e.role==='flow'?.105:.075)}v.flow.count=i;finish(v.flow)}
+// Kimi's full and sparse attention share a causal prefix. Neither uses
+// the local window or the compressed candidate pool of the V4.1 example.
+function updateKimiDetail(v,d,step){
+ const mode=d.n.kimiDetail, mesh=d.kimi, f=v.facts, n=state.n;
+ // Keep the same example query across the indexer and mask chapters.
+ if(story.active && (mode==='dsa'||mode==='scores'))step=0;
+ const key=n+':'+step;
+ if(d.detailKey===key)return;
+ d.detailKey=key;
+ if(mode==='kda'){
+  for(let i=0;i<64;i++){
+   const value=.5+.4*Math.sin(i*1.7+step*.6);
+   instance(mesh,i,[(i%8-3.5)*.31,(3.5-Math.floor(i/8))*.31,.2],[.24,.24,value],value>.5?v.accent:palette.idle);
+  }
+  d.metric.el.innerHTML=`KDA<small>${f.heads} heads · fixed-size recurrent state</small>`;
+ }else if(mode==='router'){
+  for(let i=0;i<f.routedExperts;i++){
+   const active=(i*61+step*13)%f.routedExperts<f.activeExperts;
+   instance(mesh,i,[(i%32-15.5)*.09,(13.5-Math.floor(i/32))*.09,.2],[.07,.07,active?.38:.07],active?v.accent:palette.idle);
+  }
+  d.metric.el.innerHTML=`Latent router<small>${f.activeExperts} of ${f.routedExperts} routed experts per token</small>`;
+ }else if(mode==='scores'){
+  for(const {column,score,selected} of rankedGroups(15,n,f.topk,step)){
+   const h=.12+score*.022;
+   instance(mesh,column,[(column-7.5)*.18,h/2-1,.2],[.145,h,selected?.38:.1],selected?v.accent:palette.idle);
+  }
+  d.metric.el.innerHTML=`DSA indexer<small>${f.indexHeads} heads × ${f.indexHeadDim} · top ${Math.min(n,f.topk).toLocaleString('en-US')}</small>`;
+ }else{
+  const limit=mode==='dsa'?Math.min(n,f.topk):n;
+  for(let row=0;row<16;row++){
+   const groups=rankedGroups(row,n,limit,step);
+   for(let column=0;column<16;column++){
+    const active=groups[column]?.selected;
+    instance(mesh,row*16+column,[(column-7.5)*.18,(7.5-row)*.18,.2],[.15,.15,active?.26:.05],active?v.accent:palette.idle);
+   }
+  }
+  d.metric.el.innerHTML=`${d.n.label}<small>${limit.toLocaleString('en-US')} of ${n.toLocaleString('en-US')} positions · last query</small>`;
+ }
+ finish(mesh);
+}
 function tickInterior(v,d){const {n,g}=d,col=v.accent,pos=new THREE.Vector3(n.x,n.y,.7),distance=v.camera.position.distanceTo(pos),pixels=Math.max(n.w,2.6)*height/(2*Math.tan(v.camera.fov*Math.PI/360)*distance);const weight=story.active?(v.storyWeights?.get(n.id)??0):0,raw=story.active?weight:v.selected?.id===n.id?1:smooth(112,235,pixels),hot=v.hot===d;d.zoom=THREE.MathUtils.lerp(d.zoom,story.active?raw:hot?raw:0,.10);const zoom=d.zoom,otherFade=story.active?1-(v.storyFocus??0)*(1-weight)*.985:v.hot&&!hot?1-v.hot.zoom*.87:1;d.opacity=otherFade;
  const coarse=Math.min(.4,Math.max(.14,n.h/3.7));g.scale.setScalar(.72+zoom*.12);g.scale.y=coarse+(1-coarse)*zoom;g.position.z=.5+zoom*1.35;g.visible=story.active?weight>.015:otherFade>.08;for(const o of d.objects)o.material.opacity=(.6+.4*zoom)*otherFade;
  for(const m of d.shell){m.material.opacity=(m.userData.initialOpacity??1)*otherFade*(1-zoom*.92);m.material.depthWrite=m.material.opacity>.5;}
  d.label.opacity=(1-smooth(.1,.6,zoom))*otherFade;d.metric.opacity=smooth(.52,.86,zoom)*otherFade;d.metric.point.set(n.x,n.y+3,2.8);
  const phase=state.time*.6,step=Math.floor(state.time*.65);
- if(d.cells){
+ if(d.kimi)updateKimiDetail(v,d,step);
+ else if(d.cells){
   const spec=v.modern?attentionSpec(n.layer,state.n,v.facts):null;
   if(v.modern&&d.accessKey!==`${state.n}:${step}`){d.accessKey=`${state.n}:${step}`;d.accessMap=Array.from({length:256},(_,i)=>spec?accessCell(spec,Math.floor(i/16),i%16,step):(i%16<=Math.floor(i/16) && Math.floor(i/16)-(i%16)<8));}
   for(let i=0;i<256;i++){const row=Math.floor(i/16),c=i%16,active=v.modern?d.accessMap[i]:n.branch!=='decoder'||n.part==='cross'||c<=row;const cc=active?(v.modern&&!spec.hasGlobal?palette.purple:col):palette.idle,pulse=Math.floor(phase*10)%16===row;instance(d.cells,i,[(c-7.5)*.18,(7.5-row)*.18,.12],[.15,.15,active?(pulse?.26:.13):.055],cc)}finish(d.cells);

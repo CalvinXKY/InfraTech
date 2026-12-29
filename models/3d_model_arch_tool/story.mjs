@@ -83,8 +83,41 @@ function genericTour(a,b){
     ]},
   ]);
 }
+function kimiTour(a,b){
+  const focus=role=>pairTargets(a,b,role);
+  return compile([
+    {id:'workload',name:'Kimi stack',title:'One query, two attention paths',duration:6,cues:[
+      {at:0,overview:true,targets:[null,null],caption:'Both models have 93 layers. Follow one query through a 4,096-token prefix to see where their paths diverge.'},
+    ]},
+    {id:'state',name:'KDA',title:'A running state in 69 layers',duration:7,cues:[
+      {at:0,targets:focus('attn'),caption:'Kimi Delta Attention updates a fixed-size state as each token arrives. Both models use it in the same 69 layers.'},
+    ]},
+    {id:'attention',name:'Full vs sparse',title:'The other 24 layers change',duration:8,cues:[
+      {at:0,targets:focus('sparse'),caption:'Every fourth layer and the final layer use Gated MLA in K3 and Gated DSA in K3.1 Pro. Read the grid from top to bottom as the prefix grows.'},
+    ]},
+    {id:'index',name:'DSA indexer',title:'Which positions matter for this query?',duration:8,cues:[
+      {at:0,targets:focus('index'),caption:'K3 reads every visible position. In K3.1 Pro, 32 index heads score positions. Each bar represents 256 positions in this example.'},
+    ]},
+    {id:'selection',name:'Top-k',title:'Keep the highest scores',duration:8,cues:[
+      {at:0,targets:focus('index'),caption:'K3.1 Pro selects up to 2,048 positions. The eight highlighted bars illustrate that budget for a prefix of 4,096.'},
+    ]},
+    {id:'mask',name:'Causal mask',title:'Read the last row',duration:8,cues:[
+      {at:0,targets:focus('sparse'),caption:'The eight bright columns in K3.1 Pro match the eight highest bars. K3 reads all 16 columns for the same query.'},
+    ]},
+    {id:'memory',name:'Latent KV',title:'Selection limits reads',duration:8,cues:[
+      {at:0,targets:focus('memory'),caption:'Both keep compressed keys and values. A later query can select different positions, so the top-k limit does not cap the cache size.'},
+    ]},
+    {id:'experts',name:'Expert routing',title:'The router chooses experts',duration:7,cues:[
+      {at:0,targets:['latent_router','latent_router'],caption:'Both routers still choose 16 of 896 routed experts per token. Only the DSA indexer chooses which token positions to read.'},
+    ]},
+  ]);
+}
+
 export function setComparison(left,right){
-  const pack=(left?.id==='original'&&right?.id==='deepseek')?originalTour:genericTour(left,right);
+  const kimiPair=(left.id==='kimi-k3'&&right.id==='kimi-k3-1-pro') ||
+                 (left.id==='kimi-k3-1-pro'&&right.id==='kimi-k3');
+  const pack=kimiPair?kimiTour(left,right):
+    (left.id==='original'&&right.id==='deepseek')?originalTour:genericTour(left,right);
   chapters=pack.chapters;duration=pack.duration;cues=pack.cues;
   return pack;
 }
